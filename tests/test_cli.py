@@ -14,6 +14,6 @@ def test_unknown_step_is_rejected():
         main(["not-a-step"])
 
 
-def test_unbuilt_step_returns_nonzero():
-    # a step that is not built yet must not pretend to succeed
-    assert main(["export-excel"]) != 0
+def test_export_excel_is_last_in_the_pipeline():
+    # Excel is built from the output views that `analysis` creates, so it must come after
+    assert PIPELINE.index("analysis") < PIPELINE.index("export-excel") == len(PIPELINE) - 1

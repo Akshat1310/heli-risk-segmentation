@@ -1,7 +1,7 @@
 """Command-line entry point: `python -m heli <step>`.
 
 Windows has no `make`, so this CLI is the single way to run the pipeline.
-Steps are filled in phase by phase; a step that is not built yet says which phase builds it.
+Every step returns an exit code; `all` stops at the first step that does not return 0.
 """
 
 from __future__ import annotations
@@ -9,14 +9,6 @@ from __future__ import annotations
 import argparse
 import sys
 from collections.abc import Callable
-
-
-def _not_yet(phase: int) -> Callable[[], int]:
-    def _run() -> int:
-        print(f"This step is built in Phase {phase} and is not implemented yet.")
-        return 2
-
-    return _run
 
 
 def _env_check() -> int:
@@ -69,6 +61,12 @@ def _analysis() -> int:
     return analysis.run()
 
 
+def _export_excel() -> int:
+    from heli import export
+
+    return export.run()
+
+
 # step name -> function returning an exit code (0 = success)
 STEPS: dict[str, Callable[[], int]] = {
     "env-check": _env_check,
@@ -79,7 +77,7 @@ STEPS: dict[str, Callable[[], int]] = {
     "build-mart": _build_mart,
     "checks": _checks,
     "analysis": _analysis,
-    "export-excel": _not_yet(5),
+    "export-excel": _export_excel,
 }
 
 # `all` runs the data pipeline in order (env-check is a setup helper, not part of `all`)

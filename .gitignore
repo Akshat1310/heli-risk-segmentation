@@ -39,3 +39,6 @@ desktop.ini
 
 # --- Power BI temp files -----------------------------------------------------
 *.pbix.bak
+
+# --- Excel: backup kept by `python -m heli export-excel` before it overwrites ---
+excel/*.previous.xlsx
