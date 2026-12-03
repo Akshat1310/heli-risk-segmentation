@@ -360,8 +360,9 @@ def trend(d: pd.DataFrame, fitted: dict) -> None:
     plt.close(fig)
 
 
-def credibility_shift(c: pd.DataFrame) -> None:
-    """Raw vs credibility-weighted accident rate per mission, under both standards."""
+def credibility_shift(c: pd.DataFrame, bs: pd.DataFrame | None = None) -> None:
+    """Raw vs credibility-weighted accident rate per mission: both limited-fluctuation
+    standards and (Phase 4b) Buhlmann-Straub."""
     a = c[c["measure"] == "accidents"]
     prim = a[a["is_primary_standard"]].sort_values("raw_rate_per_100k").reset_index(drop=True)
     loose = a[~a["is_primary_standard"]].set_index("mission_key").loc[prim["mission_key"]]
@@ -386,6 +387,18 @@ def credibility_shift(c: pd.DataFrame) -> None:
         ms=7,
         label=f"Credibility-weighted, {prim['standard'].iloc[0]}",
     )
+    if bs is not None:
+        b = bs[bs["measure"] == "accidents"].set_index("mission_key").loc[prim["mission_key"]]
+        ax.plot(
+            b["buhlmann_rate_per_100k"],
+            y,
+            "D",
+            mfc="none",
+            mec=TEXT,
+            mew=1.5,
+            ms=10,
+            label="Credibility-weighted, Buhlmann-Straub",
+        )
     ax.axvline(port, color=TEXT2, lw=1, ls="--")
     ax.annotate(
         f"portfolio {port:.2f}",
@@ -405,8 +418,14 @@ def credibility_shift(c: pd.DataFrame) -> None:
     _title(
         fig,
         f"The classical standard pulls even precise segments to the average: Air Med "
-        f"{am.raw_rate_per_100k:.2f} -> {am.credibility_rate_per_100k:.2f}",
-        "Limited-fluctuation credibility, Z = min(1, sqrt(n / n_full)); complement = portfolio.",
+        f"{am.raw_rate_per_100k:.2f} -> {am.credibility_rate_per_100k:.2f}"
+        + (
+            ""
+            if bs is None
+            else "; Buhlmann-Straub keeps " + f"{b.loc['AIR_MED', 'buhlmann_rate_per_100k']:.2f}"
+        ),
+        "Limited fluctuation: Z = min(1, sqrt(n / n_full)). Buhlmann-Straub: Z = w / (w + k), "
+        "k = EPV / VHM. Complement = portfolio.",
     )
     fig.tight_layout(rect=(0, 0, 1, 0.91))
     fig.savefig(IMG / "p4_credibility.png")
@@ -429,4 +448,49 @@ def phase4(res) -> None:
         f = tr.fit_trend(d, col, its=True)["result"]
         fitted[col] = np.asarray(f.fittedvalues) / d["hours"].to_numpy() * 1e5
     trend(d, fitted)
-    credibility_shift(res.credibility)
+    credibility_shift(res.credibility, res.buhlmann)
+    hull_liability(res.hull_liability)
+
+
+def hull_liability(h: pd.DataFrame) -> None:
+    """Phase 4b: hull-loss rate vs fatalities rate per mission (MC 95% intervals)."""
+    m = h[h["mission_key"] != "ALL"]
+    fat = m[m["measure"] == "fatalities"].sort_values("rate_per_100k").reset_index(drop=True)
+    order = list(fat["mission_key"])
+    hull = m[m["measure"] == "hull_loss"].set_index("mission_key").loc[order].reset_index()
+    shift = (hull["rank"].astype(int) - fat["rank"].astype(int)).abs()
+    big = fat.loc[shift.idxmax()]
+    big_hull = hull.loc[shift.idxmax()]
+    fig, axes = plt.subplots(1, 2, figsize=(11, 5.2), sharey=True)
+    y = list(range(len(order)))
+    for ax, df, color, xlabel in (
+        (axes[0], hull, BLUE, "Helicopters destroyed per 100,000 flight hours (hull proxy)"),
+        (axes[1], fat, ORANGE, "Fatalities onboard per 100,000 flight hours (liability proxy)"),
+    ):
+        ax.hlines(y, df["mc_lower"], df["mc_upper"], color=color, lw=2, alpha=0.6)
+        ax.plot(df["rate_per_100k"], y, "o", color=color, ms=7)
+        for yi, r in zip(y, df.itertuples(), strict=True):
+            ax.annotate(
+                f"#{int(r.rank)}",
+                (r.mc_upper, yi),
+                xytext=(4, -3),
+                textcoords="offset points",
+                fontsize=8,
+                color=TEXT2,
+            )
+        ax.set_xscale("log")
+        ticks = [0.1, 0.2, 0.5, 1, 2, 5, 10]
+        ax.set_xticks(ticks, [str(t) for t in ticks])
+        ax.set_xlabel(xlabel, fontsize=9)
+    axes[0].set_yticks(y, [_label(k) for k in order])
+    _title(
+        fig,
+        f"Hull and liability rank missions differently: {_label(big.mission_key)} is "
+        f"#{int(big_hull['rank'])} of {len(order)} for hull loss but #{int(big['rank'])} "
+        "for fatalities",
+        "2008-2024 excl. 2011, experimental excluded. Bars: 95% Monte Carlo interval (FAA hours "
+        "error; fatalities also resample people per accident). #n = rank, 1 = highest.",
+    )
+    fig.tight_layout(rect=(0, 0, 1, 0.9))
+    fig.savefig(IMG / "p4_hull_liability.png")
+    plt.close(fig)

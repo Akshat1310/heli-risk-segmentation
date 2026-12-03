@@ -19,6 +19,7 @@ from scipy import stats
 from sqlalchemy import text
 
 from heli import credibility as cred
+from heli import hull_liability as hl
 from heli import rates
 from heli import severity as sv
 from heli import trend as tr
@@ -65,6 +66,9 @@ class Results:
     power_check: dict = None
     credibility: pd.DataFrame = None
     freq_sev: pd.DataFrame = None
+    hull_liability: pd.DataFrame = None
+    buhlmann: pd.DataFrame = None
+    buhlmann_summary: dict = field(default_factory=dict)
     notes: dict = field(default_factory=dict)
 
 
@@ -414,6 +418,157 @@ def frequency_x_severity(engine, res: Results) -> None:
     res.freq_sev = pd.DataFrame(rows)
 
 
+# =============================================================================== Phase 4b
+
+# measure name -> (column with the per-accident value, label)
+HULL_LIABILITY_MEASURES = {
+    "hull_loss": ("is_destroyed", "Helicopters destroyed"),
+    "fatalities": ("fatalities_onboard", "Fatalities onboard"),
+    "fatal_or_serious": ("fatal_or_serious_onboard", "Fatalities + serious injuries onboard"),
+}
+
+
+def hull_liability_table(engine, res: Results) -> None:
+    """D-017: hull-loss rate (Poisson) and people rates (accidents x people per accident)."""
+    acc = pd.read_sql(
+        "SELECT * FROM mart.v_hull_liability_accidents ORDER BY ev_id, aircraft_key", engine
+    )
+    mw = pd.read_sql("SELECT * FROM mart.v_hull_liability_by_mission", engine)
+    if (mw["accidents"] != mw["rate_view_accidents"]).any():
+        raise RuntimeError("v_hull_liability_by_mission accidents differ from the Phase 3 rates")
+    allm = {
+        "mission_key": "ALL",
+        "hours": mw["hours"].sum(),
+        "se_hours": float(np.sqrt((mw["se_hours"] ** 2).sum())),
+        "damage_unknown": mw["damage_unknown"].sum(),
+    }
+    segments = [(r.mission_key, r.hours, r.se_hours, r.damage_unknown) for r in mw.itertuples()]
+    segments.append(tuple(allm.values()))
+    rows = []
+    for mission, hours, se, unknown in segments:
+        sub = acc if mission == "ALL" else acc[acc["mission_key"] == mission]
+        n_acc = len(sub)
+        for measure, (col, label) in HULL_LIABILITY_MEASURES.items():
+            x = sub[col].astype(int).to_numpy()
+            events = int(x.sum())
+            if measure == "hull_loss":
+                rate, p_lo, p_hi, mc_lo, mc_hi = hl.hull_loss_rate(
+                    events, hours, se, rates.N_DRAWS, SEED
+                )
+                method = "Garwood (exact Poisson) | MC: Garwood Gamma pair + FAA hours error"
+            else:
+                rate = events / hours * rates.PER
+                p_lo, p_hi = hl.naive_people_interval(events, hours)
+                mc_lo, mc_hi = hl.mc_people_rate_interval(x, hours, se, rates.N_DRAWS, SEED)
+                method = (
+                    "naive Poisson on people (too narrow, shown for contrast) | MC: accident "
+                    "Gamma pair x bootstrap people per accident + FAA hours error"
+                )
+            rows.append(
+                {
+                    "mission_key": mission,
+                    "measure": measure,
+                    "measure_label": label,
+                    "accidents": n_acc,
+                    "events": events,
+                    "per_accident": events / n_acc,
+                    "max_per_accident": int(x.max()),
+                    "accidents_with_event": int((x > 0).sum()),
+                    "hours": hours,
+                    "se_hours": se,
+                    "rate_per_100k": rate,
+                    "poisson_lower": p_lo,
+                    "poisson_upper": p_hi,
+                    "mc_lower": mc_lo,
+                    "mc_upper": mc_hi,
+                    "damage_unknown": int(unknown) if measure == "hull_loss" else 0,
+                    "interval_method": method,
+                    "period": FULL_PERIOD,
+                }
+            )
+    out = pd.DataFrame(rows)
+    # rank among missions (1 = highest rate) for each measure, next to the accident rate rank
+    m = out["mission_key"] != "ALL"
+    out["rank"] = (
+        out[m].groupby("measure")["rate_per_100k"].rank(ascending=False, method="min")
+    ).astype("Int64")
+    res.hull_liability = out
+
+
+def buhlmann_table(engine, res: Results) -> None:
+    """D-018: Buhlmann-Straub credibility next to own rates and limited fluctuation."""
+    yr = pd.read_sql(
+        "SELECT r.year, r.mission_key, r.accidents, r.fatal_accidents, r.hours "
+        "FROM mart.v_rates_by_mission_year AS r "
+        "INNER JOIN mart.dim_year AS y ON r.year = y.year "
+        "WHERE y.in_mission_rate_years AND r.hours > 0 ORDER BY r.mission_key, r.year",
+        engine,
+    )
+    # survey SE of each mission's full-period hours (for the interval of the weighted rate)
+    se = pd.read_sql(
+        "SELECT mission_key, se_hours FROM mart.v_rates_by_mission_window WHERE period = %(p)s",
+        engine,
+        params={"p": FULL_PERIOD},
+    ).set_index("mission_key")["se_hours"]
+    tot_var = float((se**2).sum())
+    c = res.credibility
+    rows, summary = [], {}
+    for measure in ("accidents", "fatal_accidents"):
+        d = yr.assign(rate=yr[measure] / yr["hours"] * rates.PER)
+        s, t = cred.buhlmann_straub(d, "mission_key", "rate", "hours")
+        summary[measure] = s
+        lf = c[c["measure"] == measure]
+        prim = lf[lf["is_primary_standard"]].set_index("mission_key")
+        loose = lf[~lf["is_primary_standard"]].set_index("mission_key")
+        tot_n, tot_h = prim["events"].sum(), prim["hours"].sum()
+        for r in t.itertuples():
+            p = prim.loc[r.mission_key]
+            if abs(r.own_mean - p.raw_rate_per_100k) > 1e-9 * max(1.0, p.raw_rate_per_100k):
+                raise RuntimeError(f"Buhlmann own mean differs from the pooled rate: {r}")
+            lo, hi = cred.mc_credibility_interval(
+                int(p.events),
+                p.hours,
+                se[r.mission_key],
+                tot_n - int(p.events),
+                tot_h - p.hours,
+                float(np.sqrt(tot_var - se[r.mission_key] ** 2)),
+                float(r.z),
+                rates.N_DRAWS,
+                SEED,
+            )
+            # robustness: Z if the true spread of segment means (VHM) were 10x smaller
+            z10 = 0.0 if s["vhm_negative"] else float(r.weight / (r.weight + 10 * s["k"]))
+            rows.append(
+                {
+                    "mission_key": r.mission_key,
+                    "measure": measure,
+                    "events": int(p.events),
+                    "hours": p.hours,
+                    "years": int(r.periods),
+                    "own_rate_per_100k": p.raw_rate_per_100k,
+                    "own_lower": p.raw_lower,
+                    "own_upper": p.raw_upper,
+                    "lf_classical_z": p.z,
+                    "lf_classical_rate": p.credibility_rate_per_100k,
+                    "lf_looser_z": loose.loc[r.mission_key, "z"],
+                    "lf_looser_rate": loose.loc[r.mission_key, "credibility_rate_per_100k"],
+                    "buhlmann_z": float(r.z),
+                    "buhlmann_rate_per_100k": float(r.credibility_estimate),
+                    "buhlmann_lower": lo,
+                    "buhlmann_upper": hi,
+                    "buhlmann_z_if_vhm_tenth": z10,
+                    "collective_mean_per_100k": s["collective_mean"],
+                    "epv": s["epv"],
+                    "vhm": s["vhm"],
+                    "k_hours": s["k"],
+                    "vhm_negative": s["vhm_negative"],
+                    "period": FULL_PERIOD,
+                }
+            )
+    res.buhlmann = pd.DataFrame(rows)
+    res.buhlmann_summary = summary
+
+
 # =============================================================================== output
 
 MART_TABLES = {
@@ -441,6 +596,19 @@ MART_TABLES = {
     "frequency_severity": (
         "freq_sev",
         "Expected fatal accidents per 100k hours = accident rate x P(fatal | accident).",
+    ),
+    "hull_liability_rates": (
+        "hull_liability",
+        "Phase 4b (D-017) hull-loss rate (helicopters destroyed) and liability proxies "
+        "(fatalities, fatalities + serious injuries onboard) per 100k hours by mission, "
+        "2008-2024 excl. 2011, rate scope. poisson_* = Garwood (naive for people); mc_* = "
+        "Monte Carlo with FAA hours error (people: accident count x bootstrap people per "
+        "accident).",
+    ),
+    "buhlmann_credibility": (
+        "buhlmann",
+        "Phase 4b (D-018) Buhlmann-Straub credibility by mission (annual mission rates "
+        "weighted by hours, 2011 excluded) next to own rates and limited-fluctuation Z/rates.",
     ),
 }
 
@@ -470,6 +638,8 @@ def compute(engine) -> Results:
     trend_analysis(engine, res)
     credibility_table(engine, res)
     frequency_x_severity(engine, res)
+    hull_liability_table(engine, res)
+    buhlmann_table(engine, res)
     return res
 
 

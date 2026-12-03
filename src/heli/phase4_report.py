@@ -680,7 +680,11 @@ def credibility_report(res: Results) -> None:
     ]
     fs_m = fs[fs["mission_key"] != "ALL"].sort_values("expected_fatal_per_100k", ascending=False)
     allr = fs[fs["mission_key"] == "ALL"].iloc[0]
-    lines = _header("Phase 4 results: credibility (Q5) and frequency x severity")
+    bs_headline = buhlmann_headline(res)
+    hl_headline = hull_liability_headline(res)
+    lines = _header(
+        "Phase 4 results: credibility (Q5), frequency x severity, hull and liability (4b)"
+    )
     lines += [
         f"Rates per 100,000 flight hours, {FULL_PERIOD}, experimental helicopters excluded "
         "(the Phase 3 rate scope).",
@@ -702,6 +706,8 @@ def credibility_report(res: Results) -> None:
         "- **Decision D-016:** the underwriting calculator uses each mission's own rate with "
         "its interval; Z is shown as a 'thin data' flag and the classical credibility rate as "
         "a benchmark (section 3).",
+        bs_headline,
+        hl_headline,
         f"- **Expected fatal accidents per 100k hours** (frequency x severity) range from "
         f"{fs_m['expected_fatal_per_100k'].min():.2f} ({_lab(fs_m.iloc[-1].mission_key)}) to "
         f"{fs_m['expected_fatal_per_100k'].max():.2f} ({_lab(fs_m.iloc[0].mission_key)}); "
@@ -745,9 +751,8 @@ def credibility_report(res: Results) -> None:
         "3. **Own rates with their intervals**, plus Z shown as a 'thin data' warning. "
         "Phase 3 shows every segment's own interval is already reasonably tight.",
         "4. **Buhlmann-Straub credibility** (a different, variance-based credibility method; "
-        "not in the brief). It would estimate from the data how much segments truly differ "
-        "and give near-full credibility where they differ a lot. Needs the owner's approval "
-        "as a method change.",
+        "not in the brief, approved by the owner as a check). It estimates from the data how "
+        "much segments truly differ. Result in section 5.",
         "",
         "**Decided: option 3**, with option 1 shown beside it as the benchmark. The missions "
         "differ far more than this method assumes, so shrinking them toward the average would "
@@ -796,15 +801,320 @@ def credibility_report(res: Results) -> None:
         "",
         "![Frequency vs severity](img/p4_frequency_vs_severity.png)",
         "",
+        *buhlmann_section(res),
+        *hull_liability_section(res),
         "## Notes and limits",
         "",
         "- Mission hours include public-use flying (D-008); air medical, aerial observation and "
         "aerial application rates are likely biased low.",
+        "- People counts are onboard only: NTSB injury counts for people on the ground are not "
+        "in the liability proxy. Neither proxy is a claim cost; they rank exposure, not money.",
         "- Credibility weighting is a pricing convention, not a statistical test; whichever "
         "option is chosen, the decision memo will state it.",
         "",
     ]
     _write("credibility_results.md", lines)
+
+
+# =================================================================================== Phase 4b
+
+
+def _bs_verdict(res: Results) -> tuple[pd.DataFrame, bool]:
+    """Missions whose Buhlmann rate falls outside their own 95% interval (D-016 test)."""
+    b = res.buhlmann
+    out = b[
+        (b["buhlmann_rate_per_100k"] < b["own_lower"])
+        | (b["buhlmann_rate_per_100k"] > b["own_upper"])
+    ]
+    return out, out.empty
+
+
+def buhlmann_headline(res: Results) -> str:
+    b = res.buhlmann
+    out, ok = _bs_verdict(res)
+    z = {m: b[b["measure"] == m]["buhlmann_z"] for m in ("accidents", "fatal_accidents")}
+    zs = (
+        f"Z = {z['accidents'].min():.3f}-{z['accidents'].max():.3f} for the accident rate and "
+        f"{z['fatal_accidents'].min():.3f}-{z['fatal_accidents'].max():.3f} for the fatal rate"
+    )
+    if any(s["vhm_negative"] for s in res.buhlmann_summary.values()):
+        return (
+            "- **Buhlmann-Straub check (section 5): the variance between missions was estimated "
+            "as negative for at least one measure, so Z = 0 there: this contradicts D-016 and "
+            "is reported to the owner.**"
+        )
+    if ok:
+        return (
+            f"- **Buhlmann-Straub check (section 5) supports D-016.** Estimating from the data "
+            f"how much missions truly differ gives {zs}; every Buhlmann rate lies inside the "
+            "mission's own 95% interval."
+        )
+    lst = ", ".join(f"{_lab(r.mission_key)} ({r.measure})" for r in out.itertuples())
+    return (
+        f"- **Buhlmann-Straub check (section 5) does not fully support D-016**: {zs}, and the "
+        f"Buhlmann rate falls outside the own 95% interval for {lst}. Reported to the owner."
+    )
+
+
+def buhlmann_section(res: Results) -> list[str]:
+    b = res.buhlmann
+    out, ok = _bs_verdict(res)
+    summ = res.buhlmann_summary
+    srows = []
+    for m, sm in summ.items():
+        srows.append(
+            {
+                "measure": m,
+                "missions x years": f"{sm['segments']} x {sm['periods'] // sm['segments']}",
+                "collective mean per 100k h": round(sm["collective_mean"], 3),
+                "EPV": f"{sm['epv']:,.0f}",
+                "VHM": f"{sm['vhm']:.3f}",
+                "k (hours)": f"{sm['k']:,.0f}",
+                "k in expected events": round(sm["k"] * sm["collective_mean"] / 1e5, 2),
+                "EPV / pure-Poisson EPV": round(sm["epv"] / (sm["collective_mean"] * 1e5), 2),
+            }
+        )
+
+    def table(measure: str) -> pd.DataFrame:
+        t = b[b["measure"] == measure].sort_values("events", ascending=False)
+        return pd.DataFrame(
+            {
+                "mission": t["mission_key"],
+                "events": t["events"],
+                "own rate (95% CI)": [
+                    _ci(r.own_rate_per_100k, r.own_lower, r.own_upper) for r in t.itertuples()
+                ],
+                "LF classical Z": t["lf_classical_z"].round(2),
+                "LF classical rate": t["lf_classical_rate"].round(2),
+                "LF looser Z": t["lf_looser_z"].round(2),
+                "LF looser rate": t["lf_looser_rate"].round(2),
+                "Buhlmann Z": t["buhlmann_z"].round(3),
+                "Buhlmann rate (95% CI)": [
+                    _ci(r.buhlmann_rate_per_100k, r.buhlmann_lower, r.buhlmann_upper)
+                    for r in t.itertuples()
+                ],
+                "Buhlmann Z if VHM 10x smaller": t["buhlmann_z_if_vhm_tenth"].round(2),
+            }
+        )
+
+    a = b[b["measure"] == "accidents"]
+    f = b[b["measure"] == "fatal_accidents"]
+    lowest = f.loc[f["buhlmann_z"].idxmin()]
+    years = int(b["years"].iloc[0])
+    lines = [
+        "## 5. Buhlmann-Straub credibility check (Phase 4b, D-018)",
+        "",
+        "Limited fluctuation asks only *is this segment big enough?*. Buhlmann-Straub also asks "
+        "*how different are the segments really, compared with the year-to-year noise inside "
+        "each?*, and estimates both from the data:",
+        "",
+        f"- Data: each mission's annual rate in the {years} years with the FAA use split "
+        "(2011 excluded), weighted by that year's hours (`mart.v_rates_by_mission_year`).",
+        "- EPV (expected process variance) = hours-weighted spread of a mission's yearly "
+        "rates around its own pooled rate. VHM (variance of hypothetical means) = spread of the "
+        "missions' pooled rates around the hours-weighted collective mean, minus the part the "
+        "noise alone would create. Standard unbiased nonparametric estimators (Klugman, Panjer "
+        "& Willmot, *Loss Models*).",
+        "- k = EPV / VHM; Z = hours / (hours + k); Buhlmann rate = Z x own rate + (1 - Z) x "
+        "collective mean. A negative VHM would mean Z = 0 (none occurred: "
+        + ", ".join(f"{m}: VHM {sm['vhm']:.3f}" for m, sm in summ.items())
+        + ").",
+        "- Interval of the Buhlmann rate: the same Monte Carlo as the limited-fluctuation "
+        "rates (section 1), with Buhlmann Z. It treats k as known.",
+        "",
+        md_table(pd.DataFrame(srows)),
+        "",
+        "How to read k: a mission with k hours of exposure would get Z = 0.5. Expressed in "
+        "events, Z reaches 0.5 after about "
+        f"{summ['accidents']['k'] * summ['accidents']['collective_mean'] / 1e5:.1f} expected "
+        "accidents, against the "
+        f"{res.credibility[res.credibility['is_primary_standard']]['n_full'].iloc[0]:,.0f} "
+        "events the classical standard needs for Z = 1. The last column compares EPV with the "
+        "value pure Poisson noise would give (collective rate x 100,000): "
+        + (
+            "it is above 1, so yearly rates vary more than Poisson within a mission (the same "
+            "overdispersion the Phase 3 negative binomial found)."
+            if all(sm["epv"] > sm["collective_mean"] * 1e5 for sm in summ.values())
+            else "it is not above 1 for every measure."
+        ),
+        "",
+        "### Accident rate",
+        "",
+        md_table(table("accidents")),
+        "",
+        "### Fatal-accident rate",
+        "",
+        md_table(table("fatal_accidents")),
+        "",
+        "### What this means for D-016",
+        "",
+        (
+            f"- Buhlmann Z ranges {a['buhlmann_z'].min():.3f}-{a['buhlmann_z'].max():.3f} "
+            f"(accident rate) and {f['buhlmann_z'].min():.3f}-{f['buhlmann_z'].max():.3f} "
+            "(fatal rate): the missions differ so much more than the noise within them that "
+            "the data put almost all weight on each mission's own experience. "
+            + (
+                "Every Buhlmann rate lies inside the mission's own 95% interval, so using the "
+                "own rate (D-016) is consistent with the variance-based credibility method; "
+                "the classical limited-fluctuation rate is the outlier."
+                if ok
+                else "The Buhlmann rate falls outside the own interval for "
+                + ", ".join(f"{_lab(r.mission_key)} ({r.measure})" for r in out.itertuples())
+                + ": this contradicts D-016 and is reported to the owner."
+            )
+        ),
+        f"- Lowest Z: {_lab(lowest.mission_key)} fatal rate, Z = {lowest.buhlmann_z:.2f} "
+        f"(own {lowest.own_rate_per_100k:.2f} -> Buhlmann {lowest.buhlmann_rate_per_100k:.2f}). "
+        f"Z grows with exposure, and this mission has the fewest hours "
+        f"({lowest.hours:,.0f}); with k fixed, the smallest mission always gets the lowest Z.",
+        f"- Robustness: even if the true spread between missions (VHM) were 10 times smaller "
+        f"than estimated, Z would stay >= {a['buhlmann_z_if_vhm_tenth'].min():.2f} (accident "
+        f"rate) and >= {f['buhlmann_z_if_vhm_tenth'].min():.2f} (fatal rate).",
+        "- Limits: VHM is estimated from only 10 missions, so k is itself uncertain (the "
+        "robustness line above brackets this); the intervals do not include that uncertainty.",
+        "",
+        "![Raw vs credibility-weighted rates](img/p4_credibility.png)",
+        "",
+    ]
+    return lines
+
+
+def hull_liability_headline(res: Results) -> str:
+    h = res.hull_liability
+    allr = h[h["mission_key"] == "ALL"].set_index("measure")
+    m = h[h["mission_key"] != "ALL"]
+    top = {k: g.loc[g["rate_per_100k"].idxmax()] for k, g in m.groupby("measure")}
+    rk = m.pivot_table(index="mission_key", columns="measure", values="rank")
+    n_diff = int((rk["hull_loss"] != rk["fatalities"]).sum())
+    return (
+        f"- **Hull vs liability (section 6).** Portfolio: "
+        f"{allr.at['hull_loss', 'rate_per_100k']:.2f} helicopters destroyed and "
+        f"{allr.at['fatalities', 'rate_per_100k']:.2f} fatalities onboard per 100k hours. "
+        + (
+            f"{_lab(top['hull_loss'].mission_key)} is highest on both (hull "
+            f"{top['hull_loss'].rate_per_100k:.2f}, fatalities "
+            f"{top['fatalities'].rate_per_100k:.2f}). "
+            if top["hull_loss"].mission_key == top["fatalities"].mission_key
+            else f"Highest hull: {_lab(top['hull_loss'].mission_key)} "
+            f"({top['hull_loss'].rate_per_100k:.2f}); highest fatalities: "
+            f"{_lab(top['fatalities'].mission_key)} ({top['fatalities'].rate_per_100k:.2f}). "
+        )
+        + f"{n_diff} of {len(rk)} missions have a different rank for hull loss than for "
+        "fatalities (section 6)."
+    )
+
+
+def hull_liability_section(res: Results) -> list[str]:
+    h = res.hull_liability
+    m = h[h["mission_key"] != "ALL"]
+
+    def wide(measure: str) -> pd.DataFrame:
+        t = h[h["measure"] == measure].copy()
+        t["_o"] = t["mission_key"].eq("ALL")
+        t = t.sort_values(["_o", "rate_per_100k"], ascending=[True, False])
+        per = "share destroyed" if measure == "hull_loss" else "people per accident"
+        first = "Garwood" if measure == "hull_loss" else "naive Poisson (wrong)"
+        return pd.DataFrame(
+            {
+                "mission": t["mission_key"],
+                "accidents": t["accidents"],
+                "events": t["events"],
+                per: t["per_accident"].round(3),
+                "max in one accident": t["max_per_accident"],
+                "rate per 100k h": t["rate_per_100k"].round(3),
+                f"{first} 95% CI": [
+                    f"{r.poisson_lower:.2f}-{r.poisson_upper:.2f}" for r in t.itertuples()
+                ],
+                "Monte Carlo 95% CI": [
+                    f"{r.mc_lower:.2f}-{r.mc_upper:.2f}" for r in t.itertuples()
+                ],
+                "rank": t["rank"].astype("string").fillna("-"),
+            }
+        )
+
+    ranks = m.pivot_table(index="mission_key", columns="measure", values="rank").astype(int)
+    ranks["shift"] = (ranks["hull_loss"] - ranks["fatalities"]).abs()
+    moved = ranks[ranks["shift"] >= 3].sort_values("shift", ascending=False)
+    fat = m[m["measure"] == "fatalities"].copy()
+    fat["widen"] = (fat["mc_upper"] - fat["mc_lower"]) / (
+        fat["poisson_upper"] - fat["poisson_lower"]
+    )
+    wid = fat.loc[fat["widen"].idxmax()]
+    hull = m[m["measure"] == "hull_loss"]
+    unknown = int(hull["damage_unknown"].sum())
+    ppa = fat.set_index("mission_key")["per_accident"]
+    all_ppa = h[(h["mission_key"] == "ALL") & (h["measure"] == "fatalities")]["per_accident"].iloc[
+        0
+    ]
+    consistent = all(
+        (r.fatalities < r.hull_loss) == (ppa[k] > all_ppa) for k, r in moved.iterrows()
+    )
+    lines = [
+        "## 6. Hull and liability measures by mission (Phase 4b, D-017)",
+        "",
+        "An insurer prices **hull** cover (the helicopter) and **liability** cover (people) "
+        "separately. NTSB has no claim costs, so two proxies are used, per 100,000 flight "
+        f"hours, {FULL_PERIOD}, experimental helicopters excluded (same scope and hours as "
+        "Phase 3):",
+        "",
+        "- **Hull-loss rate** = helicopters destroyed. Every NTSB accident already has "
+        "substantial damage or a serious injury by definition, so 'destroyed' marks the total "
+        "losses. One per accident at most, so a Poisson count: Garwood interval plus the "
+        "Monte Carlo with FAA hours error. "
+        + (
+            f"{unknown} accident(s) with unknown damage are counted as not destroyed."
+            if unknown
+            else "No accident has unknown damage."
+        ),
+        "- **Liability proxies** = fatalities onboard, and fatalities + serious injuries "
+        "onboard. People are not independent events (one accident can kill several), so the "
+        "rate is split into accidents per 100k hours (Poisson, Garwood Gamma pair, FAA hours "
+        "error) x people per accident (bootstrap of the mission's own accidents), 10,000 "
+        "draws, fixed seed. The naive interval that treats each person as a Poisson event is "
+        "shown only to make the clustering visible.",
+        "",
+        "### Hull-loss rate (helicopters destroyed)",
+        "",
+        md_table(wide("hull_loss")),
+        "",
+        "### Fatalities onboard",
+        "",
+        md_table(wide("fatalities")),
+        "",
+        "### Fatalities + serious injuries onboard",
+        "",
+        md_table(wide("fatal_or_serious")),
+        "",
+        "![Hull vs liability by mission](img/p4_hull_liability.png)",
+        "",
+        "### What this shows",
+        "",
+        (
+            "- Missions whose rank moves by 3 or more places between hull loss and fatalities: "
+            + "; ".join(
+                f"{_lab(k)} #{r.hull_loss} hull vs #{r.fatalities} fatalities "
+                f"({ppa[k]:.2f} fatalities per accident)"
+                for k, r in moved.iterrows()
+            )
+            + f" (portfolio: {all_ppa:.2f} fatalities per accident)."
+            + (
+                " Each move follows people per accident: above the portfolio average lifts a "
+                "mission's fatalities rank above its hull rank, below it pushes it down."
+                if consistent
+                else ""
+            )
+            if len(moved)
+            else "- No mission moves by 3 or more ranks between hull loss and fatalities."
+        ),
+        f"- Clustering matters: for {_lab(wid.mission_key)} the correct fatalities interval is "
+        f"{wid.widen:.1f} times as wide as the naive Poisson one (largest single accident: "
+        f"{int(wid.max_per_accident)} fatalities onboard).",
+        "- These are frequency proxies, not costs: a hull loss of a light piston trainer and of "
+        "a twin-turbine air ambulance are counted the same, and no liability award size is "
+        "known.",
+        "",
+    ]
+    return lines
 
 
 def write_all(res: Results) -> None:
