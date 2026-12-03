@@ -1,0 +1,183 @@
+// =====================================================================================
+// Measures for powerbi/heli_risk.pbix
+// Create them in a table called _Measures (Home > Enter data > name it _Measures > Load),
+// then Modeling > New measure, and paste ONE block at a time (the text after the
+// comment lines, starting at the measure name).
+//
+// Rule: business logic is in SQL views. These measures only count rows, add hours and
+// divide. Every interval and credibility figure is READ from rate_card (computed in
+// Python + SQL), never recomputed here.
+// Table names assume you renamed the imported views as in powerbi/model_spec.md.
+// =====================================================================================
+
+
+// ---------------------------------------------------------------- 1. Counts
+
+// All rate-scope helicopter accidents in the filter context (2008-2024, 2011 included).
+Accidents =
+COUNTROWS ( fact_accident )
+
+// Accidents that can enter a rate: same rows minus 2011 (no FAA hours by use that year).
+Rate Accidents =
+CALCULATE ( [Accidents], fact_accident[counts_in_mission_rate] = TRUE () )
+
+// Accidents with at least one fatality (all years, for severity).
+Fatal Accidents =
+CALCULATE ( [Accidents], fact_accident[is_fatal] = TRUE () )
+
+// Fatal accidents that can enter a rate.
+Rate Fatal Accidents =
+CALCULATE ( [Rate Accidents], fact_accident[is_fatal] = TRUE () )
+
+// Helicopters destroyed (hull loss, D-017), rate years only.
+Rate Hull Losses =
+CALCULATE ( [Rate Accidents], fact_accident[is_destroyed] = TRUE () )
+
+// People killed onboard (liability proxy, D-017), rate years only.
+Rate Fatalities Onboard =
+CALCULATE (
+    SUM ( fact_accident[fatalities_onboard] ),
+    fact_accident[counts_in_mission_rate] = TRUE ()
+)
+
+
+// ---------------------------------------------------------------- 2. Exposure
+
+// FAA survey flight hours (fact_exposure has no 2011 rows).
+Hours =
+SUM ( fact_exposure[hours] )
+
+
+// ---------------------------------------------------------------- 3. Guards
+
+// _Accident Only Slice: TRUE when phase, defining event or light/weather is filtered.
+// _Rate Allowed: TRUE when a rate may be shown in this filter context. A rate is blanked when
+//  (a) one single year AND one single mission are selected (sample-size rule: no
+//      single-year rate for a single mission; use Rolling 5-yr Rate), or
+//  (b) an accident-only dimension is filtered (phase, defining event, light/weather):
+//      there are no hours by phase or by night/IMC, so a "rate" would divide a slice
+//      of accidents by ALL hours (D-019).
+_Accident Only Slice =
+ISFILTERED ( dim_phase ) || ISFILTERED ( dim_defining_event ) || ISFILTERED ( dim_condition )
+
+_Rate Allowed =
+VAR SingleCell =
+    HASONEVALUE ( dim_year[year] ) && HASONEVALUE ( dim_mission[mission_key] )
+RETURN
+    NOT SingleCell && NOT [_Accident Only Slice]
+
+
+// ---------------------------------------------------------------- 4. Rates per 100,000 h
+
+// Accidents per 100,000 flight hours.
+Accident Rate per 100k =
+IF ( [_Rate Allowed], DIVIDE ( [Rate Accidents], [Hours] ) * 100000 )
+
+// Fatal accidents per 100,000 flight hours.
+Fatal Rate per 100k =
+IF ( [_Rate Allowed], DIVIDE ( [Rate Fatal Accidents], [Hours] ) * 100000 )
+
+// Helicopters destroyed per 100,000 flight hours (hull cover proxy).
+Hull-Loss Rate per 100k =
+IF ( [_Rate Allowed], DIVIDE ( [Rate Hull Losses], [Hours] ) * 100000 )
+
+// People killed onboard per 100,000 flight hours (liability cover proxy).
+Fatalities per 100k =
+IF ( [_Rate Allowed], DIVIDE ( [Rate Fatalities Onboard], [Hours] ) * 100000 )
+
+// Trailing 5-year accident rate ending at the latest year in context. Pools accidents and
+// hours over the window (sum / sum, not an average of yearly rates) and needs at least 4
+// surveyed years, like mart.v_rates_by_mission_year. Allowed for one mission x one year,
+// because it pools five years.
+Rolling 5-yr Rate =
+VAR LastYear = MAX ( dim_year[year] )
+VAR Window5 =
+    FILTER ( ALL ( dim_year[year] ), dim_year[year] > LastYear - 5 && dim_year[year] <= LastYear )
+VAR Acc = CALCULATE ( [Rate Accidents], Window5 )
+VAR Hrs = CALCULATE ( [Hours], Window5 )
+VAR SurveyedYears = CALCULATE ( DISTINCTCOUNT ( fact_exposure[year] ), Window5 )
+RETURN
+    IF ( SurveyedYears >= 4 && NOT [_Accident Only Slice], DIVIDE ( Acc, Hrs ) * 100000 )
+
+
+// ---------------------------------------------------------------- 5. Severity
+
+// P(fatal | accident): share of accidents with a fatality. No hours needed, so it may be
+// sliced by phase, defining event, light and weather.
+Severity % =
+DIVIDE ( [Fatal Accidents], [Accidents] )
+
+// Expected fatal accidents per 100k h = frequency x severity (rate-year accidents only,
+// so it equals Fatal Rate per 100k). Kept as a measure to show the decomposition.
+Expected Fatal per 100k (freq x sev) =
+[Accident Rate per 100k] * DIVIDE ( [Rate Fatal Accidents], [Rate Accidents] )
+
+
+// ---------------------------------------------------------------- 6. Rate card (read, not computed)
+
+// Full-period accident rate of ONE mission and its 95% interval, from rate_card
+// (Monte Carlo: exact Poisson + FAA survey error). Used for bars and error bars.
+Rate Card Accident Rate =
+SELECTEDVALUE ( rate_card[accident_rate] )
+
+Rate Card Accident Lower =
+SELECTEDVALUE ( rate_card[accident_lower] )
+
+Rate Card Accident Upper =
+SELECTEDVALUE ( rate_card[accident_upper] )
+
+Rate Card Fatal Rate =
+SELECTEDVALUE ( rate_card[fatal_rate] )
+
+Rate Card Fatal Lower =
+SELECTEDVALUE ( rate_card[fatal_lower] )
+
+Rate Card Fatal Upper =
+SELECTEDVALUE ( rate_card[fatal_upper] )
+
+// Credibility-weighted accident rate (classical, 90% / +-5%). BENCHMARK ONLY (D-016):
+// the calculator prices with each mission's own rate.
+Credibility-Weighted Rate =
+SELECTEDVALUE ( rate_card[benchmark_accident_rate] )
+
+// Classical credibility factor Z (0-1) for the selected mission.
+Credibility Z =
+SELECTEDVALUE ( rate_card[z_classical_accidents] )
+
+// "Adequate" or "Thin" (D-020) for tooltips.
+Data Flag =
+SELECTEDVALUE ( rate_card[data_flag] )
+
+// Text for tooltips, e.g. "1.39 (1.15 - 1.66)".
+Accident Rate with CI (text) =
+IF (
+    HASONEVALUE ( rate_card[mission_key] ),
+    FORMAT ( [Rate Card Accident Rate], "0.00" ) & " (" & FORMAT ( [Rate Card Accident Lower], "0.00" )
+        & " - " & FORMAT ( [Rate Card Accident Upper], "0.00" ) & ")"
+)
+
+
+// ---------------------------------------------------------------- 7. Comparison
+
+// Accident rate of the current selection divided by the all-mission rate over the same
+// years and engine types (1.0 = average helicopter hour).
+Rate vs Portfolio Avg =
+DIVIDE (
+    [Accident Rate per 100k],
+    CALCULATE ( [Accident Rate per 100k], REMOVEFILTERS ( dim_mission ) )
+)
+
+
+// ---------------------------------------------------------------- 8. Validation card
+
+// Our accident count minus USHST's, in percent, for the year in context (2017 or 2018).
+Validation Gap % =
+DIVIDE ( SELECTEDVALUE ( validation[accidents_gap_pct] ), 100 )
+
+
+// ---------------------------------------------------------------- 9. Reference line
+
+// All-mission accident rate 2008-2024 (excl. 2011), the same on every rate_card row.
+// Used as the "average helicopter hour" line on the Overview bar chart.
+Portfolio Accident Rate =
+MAX ( rate_card[portfolio_accident_rate] )

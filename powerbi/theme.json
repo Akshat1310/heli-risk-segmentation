@@ -1,0 +1,44 @@
+{
+  "name": "Heli Risk",
+  "dataColors": [
+    "#257DE0",
+    "#F47230",
+    "#5B6770",
+    "#2BA58A",
+    "#A65FD1",
+    "#D4A017",
+    "#C0392B",
+    "#8FB8EB",
+    "#F7B48C",
+    "#9AA5AD"
+  ],
+  "background": "#FFFFFF",
+  "foreground": "#191919",
+  "tableAccent": "#257DE0",
+  "good": "#2BA58A",
+  "neutral": "#D4A017",
+  "bad": "#C0392B",
+  "maximum": "#C0392B",
+  "center": "#F7F7F7",
+  "minimum": "#257DE0",
+  "textClasses": {
+    "callout": { "fontFace": "Segoe UI Semibold", "fontSize": 28, "color": "#191919" },
+    "title": { "fontFace": "Segoe UI Semibold", "fontSize": 13, "color": "#191919" },
+    "header": { "fontFace": "Segoe UI Semibold", "fontSize": 11, "color": "#191919" },
+    "label": { "fontFace": "Segoe UI", "fontSize": 10, "color": "#666666" }
+  },
+  "visualStyles": {
+    "*": {
+      "*": {
+        "title": [{ "show": true, "fontColor": { "solid": { "color": "#191919" } } }],
+        "background": [{ "show": true, "color": { "solid": { "color": "#FFFFFF" } } }],
+        "border": [{ "show": false }]
+      }
+    },
+    "page": {
+      "*": {
+        "background": [{ "color": { "solid": { "color": "#F7F7F7" } }, "transparency": 0 }]
+      }
+    }
+  }
+}

@@ -1,0 +1,225 @@
+# Power BI build guide (click by click)
+
+You build the report; everything it needs already exists in PostgreSQL. Read
+`powerbi/model_spec.md` once first (10 minutes): it explains *why* the model looks the way
+it does, and interviewers ask about that more than about the clicks.
+
+Time needed: about 3 hours the first time. Save often (Ctrl+S).
+
+**Before you start:** run the whole pipeline once so every view exists:
+
+```powershell
+python -m heli all
+```
+
+(`build-mart` drops the Phase 5 views and `analysis` rebuilds them. If you ever refresh
+Power BI between those two steps, the refresh fails with "relation does not exist".)
+
+---
+
+## Part 0. Install Power BI Desktop (you do this; free)
+
+1. Open the **Microsoft Store** app, search **Power BI Desktop**, click **Get**.
+2. Start it. If it asks you to sign in, you can close that box; signing in is only needed
+   to publish online, which we do not do.
+
+## Part 1. Connect to PostgreSQL and import
+
+1. **Home > Get data > More... > Database > PostgreSQL database > Connect.**
+2. Server: `localhost` . Database: `heli_risk` . Data Connectivity mode: **Import**. Click **OK**.
+3. A credentials window opens. Choose the **Database** tab on the left. User name:
+   `postgres`. Password: the one in your `.env` file (type it yourself). Click **Connect**.
+4. If a box says the server does not support encrypted connections, click **OK**. That is
+   expected: the database runs on your own PC.
+5. The **Navigator** opens. Tick these 10 items (they are listed as `mart.xxx`):
+   `v_pbi_fact_accident`, `v_pbi_fact_exposure`, `v_pbi_dim_year`, `dim_mission`,
+   `dim_engine_type`, `dim_phase`, `dim_defining_event`, `dim_condition`,
+   `v_mission_rate_card`, `v_validation_ushst`. Optional 11th: `v_rates_by_mission_year`.
+6. Click **Load** (not Transform: we change nothing in Power Query; logic stays in SQL).
+7. **Rename** each table to the short name in `model_spec.md` section 1: in the **Data**
+   pane on the right, right-click the table > **Rename**. Example: `mart v_pbi_fact_accident`
+   becomes `fact_accident`, `mart v_mission_rate_card` becomes `rate_card`.
+
+## Part 2. Relationships (Model view)
+
+1. Click the **Model view** icon on the far left (three linked boxes).
+2. Power BI may have guessed some relationships. Open **Home > Manage relationships**,
+   select every guessed one and **Delete**. We create them ourselves so we know each one.
+3. **New relationship**, ten times, as in `model_spec.md` section 2. For each:
+   * top table = the dimension (e.g. `dim_year`, column `year`);
+   * bottom table = the fact (e.g. `fact_accident`, column `year`);
+   * Cardinality **One to many (1:*)**, Cross filter direction **Single**, **Make this
+     relationship active** ticked. OK.
+   * The last one, `dim_mission[mission_key]` to `rate_card[mission_key]`, shows
+     **One to one (1:1)** and **Both**: accept that.
+4. Check: in the diagram, every fact has arrows coming in from the dimensions, and
+   `validation` floats alone.
+5. Tidy up (makes the field list readable): in each fact, right-click the key columns
+   (`year`, `mission_key`, `engine_type_key`, `phase_key`, `defining_event_key`,
+   `condition_key`) > **Hide in report view**. Users should slice by the dimension, not
+   the fact column, or the other fact would not be filtered.
+6. Sort missions in report order: **Table view** (grid icon) > `dim_mission` > click
+   column `mission_name` > **Column tools > Sort by column > sort_order**. Do the same in
+   `rate_card` (`mission_name` sorted by `sort_order`).
+
+## Part 3. Measures
+
+1. **Home > Enter data**. Name the table `_Measures`, click **Load**. (A table that only
+   holds measures keeps them in one place.)
+2. Open `powerbi/measures.dax` in VS Code. For each block: select `_Measures` in the Data
+   pane, **Home > New measure**, delete the text in the formula bar, paste the block
+   **from the measure name down to the end of the formula** (not the `//` comment lines
+   above it), press **Enter**. Start with the Counts and Exposure sections: later measures use them.
+3. After all are in, delete the dummy `Column1` of `_Measures` (right-click > Delete).
+4. Formats (**Measure tools** ribbon, with the measure selected):
+   * all `... per 100k`, `Rolling 5-yr Rate`, `Rate Card ...`, `Credibility-Weighted Rate`,
+     `Portfolio Accident Rate`: **Decimal number**, 2 decimals;
+   * `Severity %`, `Validation Gap %`: **Percentage**, 1 decimal;
+   * `Accidents`, `Rate ...` counts, `Hours`: **Whole number**, thousands separator on;
+   * `Credibility Z`, `Rate vs Portfolio Avg`: 2 decimals.
+
+## Part 4. Theme
+
+**View > Themes > Browse for themes >** pick `powerbi/theme.json`. Blue `#257DE0` and
+orange `#F47230` are the same colours as the Python charts in `docs/img/`.
+
+## Part 5. Reconcile before you design (do not skip)
+
+Put four **Card** visuals on a blank page: `Accidents`, `Rate Accidents`, `Hours`,
+`Accident Rate per 100k`. Compare with the table in `model_spec.md` section 5
+(1,945 / 1,823 / 48,672,749 / 3.75). Then a **Table** visual with `dim_year[year]`,
+`dim_mission[mission_name]` and `Rolling 5-yr Rate`; filter the page to 2024 and check
+Personal = 21.23 and Air Med = 1.02. If anything differs, a relationship is wrong (most
+often: direction, or a fact joined to the wrong column). Fix it before going on, then
+delete this page.
+
+This step is your evidence in an interview that the DAX agrees with the SQL.
+
+---
+
+## Page 1: "Overview"
+
+Goal: rates by mission with their 95% intervals, against the average, plus the USHST
+validation.
+
+1. Rename the page (double-click the tab at the bottom): `Overview`.
+2. **Title text box** (Insert > Text box), large font:
+   *"Personal flying has 6.5x the average helicopter accident rate; air medical 0.37x"*
+   (`rate_card[accident_rate_vs_portfolio]`: 6.55 and 0.37).
+   Subtitle, small: *"Accidents per 100,000 flight hours, U.S. civil helicopters,
+   2008-2024 excl. 2011. Bars: 95% interval (exact Poisson + FAA survey error)."*
+3. **Clustered bar chart** (horizontal bars):
+   * Y-axis: `rate_card[mission_name]`; X-axis: `Rate Card Accident Rate`.
+   * Sort: the `...` menu on the visual > **Sort axis > Rate Card Accident Rate >
+     Sort descending**.
+   * **Error bars**: select the visual > **Analytics** pane (magnifier icon) > **Error
+     bars** > On. Upper bound: `Rate Card Accident Upper`. Lower bound: `Rate Card
+     Accident Lower`. Bar style: whisker.
+     (If your version has no Error bars option, update Power BI Desktop: it was added in 2023.)
+   * Reference line: **Analytics > X-Axis constant line > Add line**, Value: click **fx** >
+     Based on field `Portfolio Accident Rate`. Data label on, text "All missions 3.75".
+   * Data labels on (Format > Data labels), 2 decimals.
+   * Visual title: "Accident rate by mission, with 95% interval".
+4. **KPI cards** across the top (Card visual, one measure each): `Rate Accidents`,
+   `Hours`, `Accident Rate per 100k`, `Fatal Rate per 100k`, `Hull-Loss Rate per 100k`,
+   `Fatalities per 100k`.
+5. **Line chart** "Trailing 5-year accident rate": X-axis `dim_year[year]`, Y-axis
+   `Rolling 5-yr Rate`, Legend `dim_mission[mission_name]`. Years before 2012 are blank on
+   purpose (a window needs 4 surveyed years).
+6. **Slicers**: `dim_mission[mission_name]` (style: Dropdown) and
+   `dim_engine_type[engine_type_name]` (Tile).
+7. **Validation card**: a **Table** visual with `validation[year]`,
+   `validation[ushst_accidents]`, `validation[our_accidents]`,
+   `validation[accidents_gap_pct]`, `validation[ushst_accident_rate]`,
+   `validation[our_accident_rate]`. Title: *"Validation: our counts are within 2.4% of
+   USHST (2017-2018)"*. Tooltip text (Format > General > Title > subtitle or a small text
+   box): "Rate gap in 2018 comes from hours: FAA survey 2.92M vs 3.34M implied by USHST
+   (docs/validation.md)."
+8. **Stop slicers from changing the interval bars.** Select the mission slicer >
+   **Format** ribbon > **Edit interactions** > on the bar chart click the **None** icon
+   (circle with a line). Repeat for the engine slicer. Do the same for the validation
+   table. Click Edit interactions again to finish. Reason: the intervals belong to the
+   full period and all engine types; a sliced bar with an unsliced interval would lie.
+
+## Page 2: "Frequency x Severity"
+
+Goal: show that frequency and severity rank missions differently (Q2).
+
+1. New page `Frequency x Severity`.
+2. Title text box: *"Air medical: 9th of 10 for accident rate, but the highest share of
+   fatal accidents (32%)"*. Subtitle: "Each bubble is a mission; size = flight hours
+   2008-2024. Hover for 95% intervals."
+3. **Scatter chart**:
+   * Values: `rate_card[mission_name]`.
+   * X-axis: `rate_card[accident_rate]` (click the arrow on the field > **Average**; with
+     one row per mission this is just the value).
+   * Y-axis: `rate_card[share_fatal]` (Average). Format it as Percentage
+     (select the column in the Data pane > Column tools > Format > Percentage).
+   * Size: `rate_card[hours]`.
+   * Format > X-axis > **Scale type: Log** (rates run from 1.0 to 24.5; log keeps the small
+     ones apart). Axis titles: "Accidents per 100k hours (log scale)" and
+     "Share of accidents that were fatal".
+   * Category labels: On.
+   * Tooltips well: `Accident Rate with CI (text)`, `rate_card[share_fatal_lower]`,
+     `rate_card[share_fatal_upper]`, `Data Flag`, `Credibility Z`,
+     `Credibility-Weighted Rate`.
+   * Analytics pane: if your version offers **Error bars** for scatter, add them for X with
+     `Rate Card Accident Lower` / `Upper`. If not, the tooltip carries the interval: say so
+     in the subtitle.
+4. **Table** visual under the chart ("Rate card"): `rate_card[mission_name]`,
+   `Accident Rate with CI (text)`, `rate_card[fatal_rate]`, `rate_card[share_fatal]`,
+   `rate_card[hull_loss_rate]`, `rate_card[fatalities_rate]`,
+   `rate_card[z_classical_accidents]`, `rate_card[benchmark_accident_rate]`,
+   `rate_card[data_flag]`. Rename the columns in the visual (double-click the field in the
+   Columns well) to plain English, e.g. "Credibility benchmark (not used to price)".
+   **Conditional formatting** on `data_flag`: Format > Cell elements > Background color >
+   Rules: if value contains "Thin" then light orange `#FCE4D6`.
+
+## Page 3: "Drill-down"
+
+Goal: from mission to phase of flight to defining event, down to the NTSB text.
+
+1. New page `Drill-down`.
+2. Title: *"Loss of control is the most common defining event (25% of accidents); weather
+   and visibility events are the deadliest (65% fatal)"* (counts from
+   `mart.v_pbi_fact_accident`, 2008-2024 rate scope: 481 of 1,945; 35 of 54).
+3. **Decomposition tree** (Visualizations pane, the tree icon):
+   * Analyze: `Accidents`.
+   * Explain by: `dim_mission[mission_name]`, `dim_phase[phase_name]`,
+     `dim_defining_event[defining_event_name]`.
+   * Tooltips: `Severity %`, `Fatal Accidents`.
+   * Click **+** on the root and choose mission, then phase, then defining event.
+4. **Table** (the narratives): `fact_accident[ev_date]`, `fact_accident[ntsb_no]`,
+   `fact_accident[acft_make]`, `fact_accident[acft_model]`, `fact_accident[is_fatal]`,
+   `fact_accident[probable_cause_excerpt]`. Format > Values > **Text wrap** On; make the
+   excerpt column wide. Clicking a node of the tree now filters this table.
+5. **Card**: `Severity %` and `Accidents` for the current selection.
+6. **Slicers**: `dim_condition[light_group]` and `dim_condition[weather]`.
+   Add a small text box next to them: *"Light and weather change severity only: there are
+   no flight hours by night or IMC (D-019), so no rate is shown here."* (The rate measures
+   return blank on this page by design: see `_Rate Allowed`.)
+7. Optional **tooltip check**: select NIGHT + IMC: Severity % should read 81.5% (27
+   accidents).
+
+## Part 6. Save, export, screenshots
+
+1. **File > Save as** `powerbi/heli_risk.pbix` (inside the repo).
+2. **File > Export > Export to PDF** > save as `powerbi/heli_risk.pdf`.
+3. Screenshots of each page (Windows key + Shift + S, then paste in Paint and save) into
+   `docs/img/`: `p5_pbi_overview.png`, `p5_pbi_freq_severity.png`, `p5_pbi_drilldown.png`.
+4. Commit them (GitHub Desktop), message: `feat: Power BI report (3 pages) and PDF`.
+
+## When the data change
+
+Rerun `python -m heli all`, open the .pbix, **Home > Refresh**. Then redo Part 5's
+reconciliation numbers from the new `docs/` files before you trust the report.
+
+## Common problems
+
+| Symptom | Cause | Fix |
+|---|---|---|
+| Every mission shows the same rate | relationship from `dim_mission` missing or inactive | Manage relationships |
+| Rate blank everywhere | a phase / defining event / condition slicer is set | clear it (by design) |
+| Rate blank for one mission in one year | sample-size rule | use `Rolling 5-yr Rate` |
+| Accidents right, hours too big | slicing by a fact column instead of the dimension | use `dim_...` fields |
+| "relation mart.v_... does not exist" on refresh | pipeline stopped after `build-mart` | run `python -m heli all` |
