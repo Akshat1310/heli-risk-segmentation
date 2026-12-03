@@ -80,7 +80,7 @@ fallen back to Poisson even with dispersion ~2 (standard errors too small). Quas
 gives the same rate ratios with honest intervals and always converges. The rate GLM
 (Phase 3, 310 cells) keeps the NB model, where it is well estimated.
 
-### D-016: Which rate the underwriting calculator uses - OPEN, for the owner
+### D-016: Which rate the underwriting calculator uses
 
 **Finding.** Classical limited-fluctuation credibility (90% / +-5%, n_full = 1,082)
 gives no mission full credibility; the largest, personal, has Z = 0.62. It pulls
@@ -98,6 +98,13 @@ limited-fluctuation standards, so options 1-3 need no rebuild.
 **Recommendation to put to the owner:** option 3 for the calculator, with option 1
 shown beside it as the brief's benchmark. The Phase 3 tests show the missions differ
 strongly, and every mission has at least 73 accidents.
+
+**Decision (owner, 2026-12-04: "whichever you suggest").** Option 3. The underwriting
+calculator uses each mission's own rate with its 95% interval. Z (classical standard) is
+shown as a "thin data" flag, and the classical credibility-weighted rate is shown beside
+it as the brief's benchmark. Reason: the missions differ far more than limited-fluctuation
+credibility assumes (mission LR test p < 1e-60 in Phase 3). Shrinking every segment
+toward the average would over-price the safe segments and under-price personal flying.
 
 ---
 

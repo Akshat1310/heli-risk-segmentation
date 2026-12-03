@@ -8,7 +8,7 @@ Rates per 100,000 flight hours, 2008-2024 (excl. 2011), experimental helicopters
 
 - **Limited-fluctuation credibility (brief's standard) gives no segment full credibility.** Full credibility needs 1,082 events (classical 90% / +-5%); the largest segment, personal, has 416 accidents (Z = 0.62).
 - **It pulls precisely measured segments far toward the portfolio average** (3.75). Air medical: own rate 1.39 (1.15-1.66), credibility-weighted 2.95. For 8 of 10 missions the credibility-weighted interval does not even overlap the segment's own 95% interval. This is the known weakness of the method: it looks only at a segment's size, not at how different the segments really are (and the Phase 3 tests show they differ strongly).
-- **Decision for the project owner (D-016, open):** which rate the Excel calculator should use. See section 3.
+- **Decision D-016:** the underwriting calculator uses each mission's own rate with its interval; Z is shown as a 'thin data' flag and the classical credibility rate as a benchmark (section 3).
 - **Expected fatal accidents per 100k hours** (frequency x severity) range from 0.21 (Aerial Obs) to 4.60 (Personal); portfolio 0.62.
 
 ## 1. Method
@@ -51,12 +51,14 @@ Rates per 100,000 flight hours, 2008-2024 (excl. 2011), experimental helicopters
 
 ![Raw vs credibility-weighted rates](img/p4_credibility.png)
 
-## 3. Open decision (D-016): which rate goes into the underwriting calculator
+## 3. Decision D-016: which rate goes into the underwriting calculator
 
 1. **Classical limited-fluctuation (brief).** Simple, standard in actuarial exams. Here it moves every segment's rate most of the way to the average, which would over-price low-risk segments (air medical, aerial observation, charter, tours) and under-price personal flying.
 2. **Looser standard (90% / +-10%).** Same method, smaller n_full: the largest segments become fully credible, small ones are still pulled in.
 3. **Own rates with their intervals**, plus Z shown as a 'thin data' warning. Phase 3 shows every segment's own interval is already reasonably tight.
 4. **Buhlmann-Straub credibility** (a different, variance-based credibility method; not in the brief). It would estimate from the data how much segments truly differ and give near-full credibility where they differ a lot. Needs the owner's approval as a method change.
+
+**Decided: option 3**, with option 1 shown beside it as the benchmark. The missions differ far more than this method assumes, so shrinking them toward the average would over-price safe segments and under-price personal flying.
 
 ## 4. Frequency x severity (section 6.10)
 
