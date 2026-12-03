@@ -67,6 +67,13 @@ def columns(conn: pyodbc.Connection, table: str) -> list[tuple[str, str, int]]:
     return [(c.column_name, c.type_name, c.column_size) for c in conn.cursor().columns(table=table)]
 
 
+def iter_rows(conn: pyodbc.Connection, table: str, batch: int = 5000) -> Iterator[tuple]:
+    """Stream a table's rows as tuples, exactly as the driver returns them."""
+    cur = conn.cursor().execute(f"SELECT * FROM [{table}]")
+    while rows := cur.fetchmany(batch):
+        yield from (tuple(r) for r in rows)
+
+
 def read_table(conn: pyodbc.Connection, table: str) -> pd.DataFrame:
     """Whole table as text-preserving DataFrame (typing happens later, in SQL)."""
     cur = conn.cursor().execute(f"SELECT * FROM [{table}]")

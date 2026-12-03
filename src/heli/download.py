@@ -110,6 +110,16 @@ SOURCES += [
     for y, url in FAA_CH3_URLS.items()
 ]
 
+SOURCES.append(
+    Source(
+        "faa",
+        "cy2024_appendix_b.pdf",
+        f"{FAA}/data_research/aviation_data_statistics/general_aviation/cy2024/"
+        "2024GASurveyAppendixBDocuments.pdf",
+        "FAA survey CY2024 Appendix B: questionnaire + definitions of use categories",
+    )
+)
+
 # Files that people save by hand (e.g. FAA tables) are listed in this JSON so they
 # still get hashed into SNAPSHOT.md. Format: [{"folder", "filename", "url", "note"}].
 MANUAL_SOURCES_FILE = REPO_ROOT / "reference" / "manual_sources.json"

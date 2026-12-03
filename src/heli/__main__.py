@@ -31,11 +31,24 @@ def _download_check() -> int:
     return download.run()
 
 
+def _load_raw() -> int:
+    from heli import load_raw
+
+    return load_raw.run()
+
+
+def _phase1_report() -> int:
+    from heli import phase1
+
+    return phase1.run()
+
+
 # step name -> function returning an exit code (0 = success)
 STEPS: dict[str, Callable[[], int]] = {
     "env-check": _env_check,
     "download-check": _download_check,
-    "load-raw": _not_yet(1),
+    "load-raw": _load_raw,
+    "phase1-report": _phase1_report,  # gate reports; superseded by `analysis` later
     "build-clean": _not_yet(2),
     "build-mart": _not_yet(2),
     "checks": _not_yet(2),
