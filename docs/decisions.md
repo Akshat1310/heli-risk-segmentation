@@ -54,7 +54,7 @@ PISTON + TURBINE + UNKNOWN = published total for every cell) without inventing a
 terms, so it will either drop those 2024 cells or use the all-engine total; Phase 3 states
 which.
 
-### D-008 (OPEN): public-use hours are 22-35% of rotorcraft hours - larger than assumed
+### D-008: public-use hours are 22-35% of rotorcraft hours - larger than assumed
 
 **Finding.** FAA Table 3.3 parses cleanly for all 19 survey years. Public-use rotorcraft
 hours are **22-35% of all rotorcraft hours every year** (e.g. 2024: 0.86M of 2.89M). D-002
@@ -77,8 +77,12 @@ biased low by much more than "slightly". This is an expectation, not a measured 
 `rotorcraft_hours` and `civil_hours_excl_public_use`; `mart.v_rates_annual` shows rates
 both ways). Nothing in the analysis has chosen one yet.
 
-**Needs the owner's decision before Phase 3:** which all-mission denominator is the primary
-one (see the Phase 2 report).
+**Decision (owner, 2026-12-03: "go with your decision").** The primary all-mission rate
+uses the **full** FAA rotorcraft hours, because USHST and Saleh et al. define the rate that
+way, so our figures stay comparable with theirs. Rates on hours excluding public use are
+reported alongside as a sensitivity check. The likely understatement of air medical, aerial
+observation and aerial application rates is stated as a limitation. This replaces D-002's
+choice of primary denominator; D-002's reasoning is still why the sensitivity is shown.
 
 ---
 
