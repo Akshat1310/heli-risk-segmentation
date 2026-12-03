@@ -183,6 +183,8 @@ def sample_size_report(acc: pd.DataFrame, hours: pd.DataFrame) -> str:
     am_year = am_year.reindex(range(2008, 2025), fill_value=0).reset_index()
 
     n_fatal = int(rate_years.fatal.sum())
+    in_period = acc[acc.ev_year.between(2008, 2024)]
+    n_two = int((in_period.groupby("ev_id").size() > 1).sum())
     n_hb = int((acc.homebuilt & acc.ev_year.between(2008, 2024)).sum())
     prelim = acc[(acc.ev_year >= 2025) & ~acc.homebuilt]
 
@@ -194,7 +196,7 @@ def sample_size_report(acc: pd.DataFrame, hours: pd.DataFrame) -> str:
         "Phase 2 replaces it with `clean.heli_accident`.",
         "",
         "**Unit of count:** one helicopter in one accident (an accident involving two "
-        "helicopters counts twice; there are 6 such events in 2008-2024). "
+        f"helicopters counts twice; there are {n_two} such events in 2008-2024). "
         "**Fatal** = the event's highest injury level is fatal.",
         "",
         "## Headline numbers (2008-2024, excluding experimental/amateur-built)",
