@@ -279,3 +279,90 @@ def parse_all() -> pd.DataFrame:
         year = int(re.search(r"cy(\d{4})", path.name).group(1))
         frames.append(parse_year(path, year))
     return pd.concat(frames, ignore_index=True)
+
+
+# --------------------------------------------------------------------------- Table 3.3
+# Public-use rotorcraft hours (decision D-002). Layouts:
+#   2005-2015: rows 'Piston', '1 Eng: Turbine', 'Multi-Eng: Turbine' (no subtotals);
+#              hours and SE sit in the two columns under the 'Public Use' header.
+#   2016-2024: the same rows plus 'Turbine: Total' and 'Rotorcraft: Total'.
+# Missing subtotals are derived (turbine = 1-eng + multi-eng; total = piston + turbine)
+# with standard errors combined assuming independent errors, as in _derive_total.
+PUBLIC_USE_ROWS = {
+    "piston": "piston",
+    "1 eng: turbine": "turbine_1eng",
+    "multi-eng: turbine": "turbine_multi",
+    "turbine: total": "turbine",
+    "rotorcraft: total": "total",
+    "rotocraft: total": "total",
+}
+
+
+def _combine(parts: list[tuple[float, float | None]]) -> tuple[float, float | None]:
+    """[(hours, se_pct), ...] -> (sum of hours, se_pct of the sum), independent errors."""
+    hours = sum(h for h, _ in parts)
+    if any(s is None for _, s in parts):
+        return hours, None
+    var = sum((h * s / 100) ** 2 for h, s in parts)
+    return hours, 100 * math.sqrt(var) / hours
+
+
+def parse_public_use_year(path: Path, year: int) -> pd.DataFrame:
+    """Rotorcraft public-use hours (+ SE %) by engine type from Table 3.3 of one year."""
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        df = pd.read_excel(path, sheet_name="3.3", header=None, dtype=object)
+    labels = df[0].fillna("").astype(str).str.strip()
+
+    # the hours column is the first column whose header text mentions 'Public Use'
+    header = df.iloc[:12].fillna("").astype(str)
+    cols = [c for c in df.columns if c and header[c].str.contains("Public Use").any()]
+    if not cols:
+        raise ValueError(f"{path.name}: no 'Public Use' column in Table 3.3")
+    h_col, se_col = cols[0], cols[0] + 1
+
+    start = int(labels.index[labels.str.fullmatch(r"(?i)rotorcraft")][0])
+    nxt = labels.index[(labels.index > start) & labels.str.match(r"(?i)other aircraft")]
+    end = int(nxt[0]) if len(nxt) else len(df)
+
+    found: dict[str, tuple[float, float | None, int]] = {}
+    for i in range(start + 1, end):
+        key = PUBLIC_USE_ROWS.get(labels.iloc[i].lower())
+        if key:
+            hours, supp = _num(df.iat[i, h_col])
+            se, _ = _num(df.iat[i, se_col])
+            if supp or hours is None:
+                raise ValueError(f"{path.name} row {i + 1}: public-use hours suppressed/blank")
+            found[key] = (hours, se, i + 1)
+
+    rows = []
+    for key, (hours, se, r) in found.items():
+        if key in ("piston", "turbine", "total"):
+            rows.append((key, hours, se, False, f"{path.name}!3.3 row {r}"))
+    have = {r[0] for r in rows}
+    if "turbine" not in have:
+        (h1, s1, _), (h2, s2, _) = found["turbine_1eng"], found["turbine_multi"]
+        h, s = _combine([(h1, s1), (h2, s2)])
+        rows.append(("turbine", h, s, True, "derived: 1-eng + multi-eng turbine"))
+    if "total" not in have:
+        p = next(r for r in rows if r[0] == "piston")
+        t = next(r for r in rows if r[0] == "turbine")
+        h, s = _combine([(p[1], p[2]), (t[1], t[2])])
+        rows.append(("total", h, s, True, "derived: piston + turbine"))
+    out = pd.DataFrame(
+        rows, columns=["engine_type", "hours", "std_error_pct", "derived", "source_table"]
+    )
+    out.insert(0, "year", year)
+    # internal consistency: published total must equal piston + turbine (FAA rounding only)
+    g = out.set_index("engine_type").hours
+    if abs(g["piston"] + g["turbine"] - g["total"]) > max(5.0, 1e-4 * g["total"]):
+        raise ValueError(f"{path.name}: public-use piston + turbine != total")
+    return out.sort_values("engine_type").reset_index(drop=True)
+
+
+def parse_public_use_all() -> pd.DataFrame:
+    frames = []
+    for path in sorted(FAA_DIR.glob("cy*_ch3.*")):
+        year = int(re.search(r"cy(\d{4})", path.name).group(1))
+        frames.append(parse_public_use_year(path, year))
+    return pd.concat(frames, ignore_index=True)
