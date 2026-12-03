@@ -619,4 +619,7 @@ def run() -> int:
         f"analysis: {len(table)} rate rows, {len(rr)} rate ratios -> mart; "
         "docs/frequency_results.md and docs/img/p3_*.png written"
     )
-    return 0
+    # Phase 4: severity, cause mix, trend, credibility (reads the same mart)
+    from heli import phase4
+
+    return phase4.run()
