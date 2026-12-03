@@ -39,7 +39,7 @@ used ~3.34 M hours for 2018; the FAA's final 2018 survey estimate is 2.92 M. USH
 figures are released before the FAA survey is published, so they rely on a preliminary
 hours estimate. We use the final published survey (the only source with use-category
 splits and standard errors). This is a known limitation of all exposure-based helicopter
-rates (see also the LA Times / Robinson dispute over FAA hours in CLAUDE.md section 2) and
+rates (see also the LA Times / Robinson dispute over FAA flight-hour estimates, docs/prior_work.md) and
 is the reason Phase 3 propagates the survey's standard errors into every rate.
 
 ## 3. Replication preview: Saleh et al. (2005-2015)

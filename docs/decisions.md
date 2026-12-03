@@ -62,7 +62,7 @@ firefighting under aerial application). The decision memo will state this.
 standard error in every survey year 2005-2024. If a year lacks it, that year's total is not
 adjusted and is flagged.
 
-### D-003: 2011 is handled exactly as CLAUDE.md section 4 specifies
+### D-003: 2011 is handled as set in the project scope
 
 **Decision.**
 - **Mission-level rates:** 2011 is excluded from both numerator and denominator (the FAA has
@@ -107,7 +107,7 @@ accidents, so the "merge segments with < 30 accidents" rule triggered no merges.
 | Choice | Reason | Where |
 |---|---|---|
 | Study period 2008-2024 for rates | Last year with FAA hours is 2024; 95% of 2024 investigations have findings vs 66% for 2025 | `docs/validation.md` |
-| 2005-2007 from Pre2008.mdb only for counts | Older coding regime; findings/cause codes not comparable | CLAUDE.md section 4 |
+| 2005-2007 from Pre2008.mdb only for counts | Older coding regime; findings/cause codes not comparable | project scope |
 | Raw layer is an exact copy (no pandas in the copy path) | pandas silently turned integer columns with blanks into decimals | `src/heli/load_raw.py` |
 | FAA CY2023 column override | Headers shifted vs data; proven by sums (see code comment) | `src/heli/faa.py` |
 | 2005-2010 rotorcraft total = piston + turbine | No total row published; SE combined assuming independence | `src/heli/faa.py` |

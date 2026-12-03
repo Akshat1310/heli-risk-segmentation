@@ -23,7 +23,7 @@ REFERENCE_DIR = REPO_ROOT / "reference"
 # One fixed seed for every random step, so results are reproducible.
 SEED = int(os.getenv("HELI_SEED", "20240101"))
 
-# Study window (see CLAUDE.md section 4/5)
+# Study window (reasons in docs/decisions.md and docs/validation.md)
 FIRST_YEAR = 2008  # avall.mdb coverage starts here
 LAST_RATE_YEAR = 2024  # last year with published FAA flight hours
 REPLICATION_FIRST_YEAR = 2005  # Pre2008 data, Q4 replication only

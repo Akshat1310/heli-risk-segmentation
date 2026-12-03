@@ -1,4 +1,4 @@
-"""Phase 1 gate reports: docs/sample_size.md (CLAUDE.md section 6.0) and docs/validation.md (6.2).
+"""Phase 1 gate reports: docs/sample_size.md and docs/validation.md.
 
 PROVISIONAL: this uses a first-cut accident filter written directly on the `raw` tables.
 Phase 2 replaces it with clean.heli_accident (typed, decoded, with data-quality checks);
@@ -201,7 +201,7 @@ def sample_size_report(acc: pd.DataFrame, hours: pd.DataFrame) -> str:
         "",
         f"- Accidents: **{len(rate_years):,}**; fatal accidents: **{n_fatal:,}** "
         f"({100 * n_fatal / len(rate_years):.1f}% of accidents).",
-        f"- Prior expectation (CLAUDE.md): ~2,000+ accidents and ~350+ fatal. Observed "
+        f"- Prior planning estimate: ~2,000+ accidents and ~350+ fatal. Observed "
         f"accident count is in line; fatal count is {n_fatal} (below the ~350 guess).",
         f"- Experimental/amateur-built helicopters excluded from these counts: {n_hb} "
         "accidents (their flight hours sit in FAA's 'Experimental' row, not 'Rotorcraft').",
@@ -259,7 +259,7 @@ def sample_size_report(acc: pd.DataFrame, hours: pd.DataFrame) -> str:
     return "\n".join(lines)
 
 
-# Published reference figures (CLAUDE.md section 2; sources listed in docs/validation.md)
+# Published reference figures (sources listed in docs/validation.md)
 USHST_ANNUAL = {  # year: (accidents, accident rate /100k, fatal accidents, fatal rate /100k)
     2017: (123, 3.55, None, 0.59),
     2018: (121, 3.62, 24, None),
@@ -366,7 +366,7 @@ def validation_report(acc: pd.DataFrame, hours: pd.DataFrame) -> str:
             "",
             "Sources: USHST annual figures and 5-year rates by Part (FAASTeam notice "
             "https://www.faasafety.gov/spans/noticeView.aspx?nid=14771 and USHST preliminary "
-            "annual releases, as summarised in CLAUDE.md); Saleh et al., PLOS One 2019, "
+            "annual releases); Saleh et al., PLOS One 2019, "
             "https://doi.org/10.1371/journal.pone.0211424.",
             "",
             "## 1. USHST annual counts and rates",
