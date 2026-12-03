@@ -1,0 +1,28 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "heli"
+version = "0.1.0"
+description = "U.S. helicopter operations risk segmentation (NTSB accidents x FAA exposure)"
+requires-python = ">=3.11"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+# ---------------------------------------------------------------- ruff (lint + format)
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+extend-include = ["*.ipynb"]
+
+[tool.ruff.lint]
+# E/F = pyflakes + pycodestyle, I = import order, B = common bugs,
+# UP = modern syntax, PD = pandas pitfalls, NPY = numpy pitfalls
+select = ["E", "F", "I", "B", "UP", "PD", "NPY"]
+
+# ---------------------------------------------------------------- pytest
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"

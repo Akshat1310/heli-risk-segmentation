@@ -1,0 +1,36 @@
+# Runs automatically on every `git commit` once you run `pre-commit install`.
+# After first install, run `pre-commit autoupdate` to move these to the latest versions.
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+      - id: check-added-large-files   # stops a raw data file sneaking into git
+        args: ["--maxkb=2000"]
+      - id: check-yaml
+      - id: check-toml
+      - id: end-of-file-fixer
+      - id: trailing-whitespace
+      - id: detect-private-key
+
+  # Block any .env file except the committed template
+  - repo: local
+    hooks:
+      - id: no-dotenv
+        name: block .env files
+        entry: ".env files must never be committed (only .env.example)"
+        language: fail
+        files: '(^|/)\.env(\..+)?$'
+        exclude: '(^|/)\.env\.example$'
+
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.17.6
+    hooks:
+      - id: ruff-check
+        args: ["--fix"]
+      - id: ruff-format
+
+  - repo: https://github.com/sqlfluff/sqlfluff
+    rev: 4.5.0
+    hooks:
+      - id: sqlfluff-lint
+        args: ["--dialect", "postgres"]
