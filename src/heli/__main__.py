@@ -43,15 +43,35 @@ def _phase1_report() -> int:
     return phase1.run()
 
 
+def _build_clean() -> int:
+    from heli import sqlrun
+
+    return sqlrun.build_clean()
+
+
+def _build_mart() -> int:
+    from heli import sqlrun
+
+    return sqlrun.build_mart()
+
+
+def _checks() -> int:
+    from heli import quality, sqlrun
+
+    code = sqlrun.checks()
+    quality.write_reports()  # written even on failure, so the failure can be read
+    return code
+
+
 # step name -> function returning an exit code (0 = success)
 STEPS: dict[str, Callable[[], int]] = {
     "env-check": _env_check,
     "download-check": _download_check,
     "load-raw": _load_raw,
     "phase1-report": _phase1_report,  # gate reports; superseded by `analysis` later
-    "build-clean": _not_yet(2),
-    "build-mart": _not_yet(2),
-    "checks": _not_yet(2),
+    "build-clean": _build_clean,
+    "build-mart": _build_mart,
+    "checks": _checks,
     "analysis": _not_yet(3),
     "export-excel": _not_yet(5),
 }

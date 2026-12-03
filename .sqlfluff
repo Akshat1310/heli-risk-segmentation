@@ -2,6 +2,9 @@
 dialect = postgres
 templater = raw
 max_line_length = 100
+# ST06 wants wildcards and plain columns before calculations. We group columns by
+# meaning (keys, then flags, then measures) so tables read like the data dictionary.
+exclude_rules = ST06
 # Our files use explicit, readable SQL; keep the default rule set.
 
 [sqlfluff:indentation]
@@ -15,3 +18,7 @@ extended_capitalisation_policy = upper
 
 [sqlfluff:rules:capitalisation.identifiers]
 extended_capitalisation_policy = lower
+
+# 'year' is the natural column name for calendar year in every table here.
+[sqlfluff:rules:references.keywords]
+ignore_words = year
