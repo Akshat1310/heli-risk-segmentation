@@ -1,0 +1,527 @@
+# Data dictionary
+
+Generated from the database catalog on 2026-12-03 by `python -m heli checks`. Descriptions come from `COMMENT ON` statements in `sql/`, so they change with the code. Raw NTSB columns are documented by NTSB (`eadmspub.pdf`, https://www.ntsb.gov/Pages/AviationDownloadDataDictionary.aspx).
+
+## Tables and views
+
+| schema | table | kind | description |
+|---|---|---|---|
+| clean | faa_hours | table | FAA rotorcraft hours (Table 3.2) by year x use category x engine; suppressed engine cells derived by subtraction (D-007). PISTON + TURBINE + UNKNOWN = published category total. |
+| clean | faa_hours_annual | table | All-mission FAA rotorcraft hours per survey year, with public-use hours (Table 3.3, D-002). No 2011 row: FAA did not run the survey. |
+| clean | heli_accident | table | U.S. civil helicopter accidents 2008-2024, one row per helicopter per event. Used for all rates (in_rate_scope only) and models. |
+| clean | heli_accident_2005_2007 | table | 2005-2007 helicopter accidents (Pre2008.mdb): counts and fatal flag for the Q4 replication only. |
+| clean | heli_accident_prelim | table | PRELIMINARY 2025+ helicopter accidents: counts only, never used in rates or models. |
+| clean | heli_crew | table | Flight crew of helicopters in clean.heli_accident, hours pivoted (placeholders set NULL). |
+| clean | heli_findings | table | NTSB findings for helicopters in clean.heli_accident. |
+| clean | heli_narrative | table | NTSB probable-cause text for helicopters in clean.heli_accident. |
+| clean | heli_scope_base | table | Step A of clean.v_heli_scope: in-scope helicopter accidents, trimmed codes, not decoded. |
+| clean | heli_sequence | table | Sequence of events for helicopters in clean.heli_accident, decoded. |
+| clean | ref_mission_faa_category | table | FAA use category -> mission segment. Primary key on use_category proves no FAA hour is counted in two segments. |
+| clean | ref_mission_rule | table | Mission crosswalk rules from reference/mission_crosswalk.csv; '*' matches any value. |
+| clean | ref_occurrence | table | NTSB occurrence codes with a defining-event group (reference/occurrence_groups.csv). |
+| clean | ref_phase | table | NTSB phase-of-flight codes with an analysis group (reference/phase_groups.csv). |
+| clean | v_heli_scope | view | U.S. civil helicopter accidents, all avall years, one row per helicopter per event, decoded. |
+| mart | dim_condition | table | Light condition x basic weather (VMC/IMC). |
+| mart | dim_defining_event | table | Defining-event groups (reference/occurrence_groups.csv). |
+| mart | dim_engine_type | table | Engine type (shared by both fact tables). |
+| mart | dim_mission | table | Mission segments (reference/mission_crosswalk.csv) and the FAA use categories in their hours. |
+| mart | dim_phase | table | Phase-of-flight groups (reference/phase_groups.csv). |
+| mart | dim_year | table | Calendar years 2005-2026 with usage flags. |
+| mart | fact_accident | table | One row per helicopter per accident, 2008-2024. Rates use only in_rate_scope = TRUE. |
+| mart | fact_exposure | table | FAA rotorcraft hours by year x mission x engine (no 2011). Includes public-use hours: FAA does not split public use by use category (D-002), so mission rates are biased low. |
+| mart | fact_exposure_annual | table | All-mission FAA rotorcraft hours per year, total and excluding public use (D-002). |
+| mart | v_accident_detail | view | One row per helicopter accident with a 400-character NTSB probable-cause excerpt. |
+| mart | v_rates_annual | view | All-mission accidents and rates by year 2008-2024, with and without public-use hours. |
+| mart | v_rates_by_mission_window | view | Pooled mission rates per fixed 5-year window and for the full period (2011 excluded). |
+| mart | v_rates_by_mission_year | view | Mission x year counts/hours and trailing 5-year rates (no single-year mission rates). |
+| mart | v_severity | view | P(fatal | accident) by mission 2008-2024 (incl. experimental) with severity and frequency ranks. |
+
+## clean.faa_hours
+
+| column | type | description |
+|---|---|---|
+| year | integer |  |
+| use_category | text |  |
+| engine_type | text |  |
+| hours | double precision |  |
+| se_hours | double precision | Standard error in hours (= hours x FAA % SE / 100). |
+| var_hours | double precision | Variance (se_hours squared); add variances to combine. |
+| hours_source | text |  |
+
+## clean.faa_hours_annual
+
+| column | type | description |
+|---|---|---|
+| year | integer |  |
+| rotorcraft_hours | double precision |  |
+| rotorcraft_se_hours | double precision |  |
+| rotorcraft_total_derived | boolean |  |
+| public_use_hours | double precision |  |
+| public_use_se_hours | double precision |  |
+| civil_hours_excl_public_use | double precision |  |
+| civil_se_hours | double precision |  |
+
+## clean.heli_accident
+
+| column | type | description |
+|---|---|---|
+| ev_id | text | NTSB event id (one event can involve 2 helicopters). |
+| aircraft_key | integer | Aircraft number within the event (1, 2). |
+| ntsb_no | text | NTSB case number, e.g. ERA22LA123. |
+| regis_no | text |  |
+| ev_date | date |  |
+| ev_year | integer |  |
+| ev_month | integer |  |
+| ev_state | text |  |
+| is_territory_or_offshore | boolean | TRUE when ev_state is not one of the 50 states + DC (Puerto Rico, Gulf of Mexico, ...). |
+| far_part | text |  |
+| type_fly | text |  |
+| air_medical | text |  |
+| site_seeing | text |  |
+| med_type_flight | text |  |
+| mission_segment | text | Mission segment from reference/mission_crosswalk.csv (first matching rule). |
+| crosswalk_rule | integer | rule_order of the crosswalk rule used. |
+| acft_make | text |  |
+| acft_model | text |  |
+| num_eng | integer |  |
+| is_experimental | boolean | Amateur-built (NTSB homebuilt = Y). Hours are in FAA Experimental, not Rotorcraft. |
+| in_rate_scope | boolean | TRUE = counted in rates (not experimental; decision D-001). |
+| engine_type | text | PISTON (reciprocating) / TURBINE (turboshaft etc.) / UNKNOWN. |
+| engine_type_source | text | engines table, or make/model lookup when the engine record is missing (decision D-005). |
+| ev_highest_injury | text |  |
+| is_fatal | boolean | Event highest injury = fatal (USHST convention). |
+| is_serious | boolean | Event highest injury = serious (not fatal). |
+| damage | text |  |
+| is_destroyed | boolean | Aircraft damage = destroyed. |
+| fatalities_onboard | bigint | People on board this helicopter who died (injury table). |
+| serious_injuries_onboard | bigint |  |
+| persons_onboard | bigint |  |
+| event_fatalities | integer |  |
+| ground_fatalities | integer |  |
+| acft_fire | text |  |
+| post_crash_fire | boolean | Fire after impact (acft_fire GRD or BOTH); NULL when NTSB recorded unknown. |
+| light_cond | text |  |
+| light_group | text | DAY / TWILIGHT (dawn, dusk) / NIGHT / UNKNOWN. |
+| weather | text | Basic weather: VMC / IMC / UNKNOWN. |
+| phase_code | text | Phase of flight of the defining event. |
+| phase_group | text | Phase group (reference/phase_groups.csv). |
+| defining_event_code | text | Occurrence code of the defining event (Events_Sequence, defining_ev = TRUE). |
+| defining_event_group | text | Defining-event group (reference/occurrence_groups.csv). |
+| defining_event_text | text |  |
+| pic_category | text | Crew category of the pilot in command (crew no. 1): PLT, FLTI, DSTU, KPLT, CPLT. |
+| pic_age | integer |  |
+| pic_total_hours | double precision | PIC total flight hours, all aircraft (NULL if missing or a placeholder > 60,000). |
+| pic_make_model_hours | double precision | PIC hours in this make and model (time in type). |
+| pic_rotorcraft_hours | double precision |  |
+| n_findings | bigint |  |
+| has_findings | boolean | NTSB has recorded findings (investigation substantially complete). |
+| n_helicopters_in_event | bigint | Helicopters in scope in the same event (2 = e.g. a mid-air between two helicopters). |
+
+## clean.heli_accident_2005_2007
+
+| column | type | description |
+|---|---|---|
+| ev_id | text |  |
+| aircraft_key | integer |  |
+| ev_year | integer |  |
+| far_part | text |  |
+| type_fly | text |  |
+| air_medical | text |  |
+| site_seeing | text |  |
+| mission_segment | text |  |
+| is_experimental | boolean |  |
+| in_rate_scope | boolean |  |
+| engine_type | text |  |
+| is_fatal | boolean |  |
+
+## clean.heli_accident_prelim
+
+| column | type | description |
+|---|---|---|
+| ev_id | text |  |
+| aircraft_key | integer |  |
+| ev_date | date |  |
+| ev_year | integer |  |
+| mission_segment | text |  |
+| is_experimental | boolean |  |
+| is_fatal | boolean |  |
+| has_findings | boolean |  |
+| status_note | text |  |
+
+## clean.heli_crew
+
+| column | type | description |
+|---|---|---|
+| ev_id | text |  |
+| aircraft_key | integer |  |
+| crew_no | integer |  |
+| crew_category | text |  |
+| crew_age | integer |  |
+| injury_level | text |  |
+| is_pic | boolean |  |
+| total_hours | double precision |  |
+| make_model_hours | double precision |  |
+| night_hours | double precision |  |
+| last_90_days_hours | double precision |  |
+
+## clean.heli_findings
+
+| column | type | description |
+|---|---|---|
+| ev_id | text |  |
+| aircraft_key | integer |  |
+| finding_no | integer |  |
+| finding_code | text |  |
+| finding_description | text |  |
+| category_no | text |  |
+| cause_factor | text |  |
+| in_probable_cause | text |  |
+
+## clean.heli_narrative
+
+| column | type | description |
+|---|---|---|
+| ev_id | text |  |
+| aircraft_key | integer |  |
+| probable_cause | text |  |
+
+## clean.heli_scope_base
+
+| column | type | description |
+|---|---|---|
+| ev_id | text |  |
+| aircraft_key | integer |  |
+| regis_no | text |  |
+| acft_category | text |  |
+| far_part | text |  |
+| type_fly | text |  |
+| air_medical | text |  |
+| site_seeing | text |  |
+| med_type_flight | text |  |
+| homebuilt | text |  |
+| damage | text |  |
+| acft_fire | text |  |
+| acft_make | text |  |
+| acft_model | text |  |
+| num_eng | integer |  |
+| unmanned | boolean |  |
+| ntsb_no | text |  |
+| ev_date | date |  |
+| ev_year | integer |  |
+| ev_month | integer |  |
+| ev_state | text |  |
+| light_cond | text |  |
+| wx_cond_basic | text |  |
+| ev_highest_injury | text |  |
+| inj_tot_f | integer |  |
+| inj_f_grnd | integer |  |
+
+## clean.heli_sequence
+
+| column | type | description |
+|---|---|---|
+| ev_id | text |  |
+| aircraft_key | integer |  |
+| occurrence_no | integer |  |
+| phase_code | text |  |
+| phase_group | text |  |
+| occurrence_code | text |  |
+| event_group | text |  |
+| occurrence_description | text |  |
+| is_defining_event | boolean |  |
+
+## clean.ref_mission_faa_category
+
+| column | type | description |
+|---|---|---|
+| mission_segment | text |  |
+| use_category | text |  |
+
+## clean.ref_mission_rule
+
+| column | type | description |
+|---|---|---|
+| rule_order | integer |  |
+| far_part | text |  |
+| type_fly | text |  |
+| air_medical | text |  |
+| site_seeing | text |  |
+| mission_segment | text |  |
+| faa_use_categories | text |  |
+| rationale | text |  |
+
+## clean.ref_occurrence
+
+| column | type | description |
+|---|---|---|
+| occurrence_code | text |  |
+| occurrence_name | text |  |
+| event_group | text |  |
+| code_source | text |  |
+| rationale | text |  |
+
+## clean.ref_phase
+
+| column | type | description |
+|---|---|---|
+| phase_code | text |  |
+| phase_name | text |  |
+| phase_group | text |  |
+| code_source | text |  |
+| rationale | text |  |
+
+## clean.v_heli_scope
+
+| column | type | description |
+|---|---|---|
+| ev_id | text |  |
+| aircraft_key | integer |  |
+| ntsb_no | text |  |
+| regis_no | text |  |
+| ev_date | date |  |
+| ev_year | integer |  |
+| ev_month | integer |  |
+| ev_state | text |  |
+| is_territory_or_offshore | boolean |  |
+| far_part | text |  |
+| type_fly | text |  |
+| air_medical | text |  |
+| site_seeing | text |  |
+| med_type_flight | text |  |
+| mission_segment | text |  |
+| crosswalk_rule | integer |  |
+| acft_make | text |  |
+| acft_model | text |  |
+| num_eng | integer |  |
+| is_experimental | boolean |  |
+| in_rate_scope | boolean |  |
+| engine_type | text |  |
+| engine_type_source | text |  |
+| ev_highest_injury | text |  |
+| is_fatal | boolean |  |
+| is_serious | boolean |  |
+| damage | text |  |
+| is_destroyed | boolean |  |
+| fatalities_onboard | bigint |  |
+| serious_injuries_onboard | bigint |  |
+| persons_onboard | bigint |  |
+| event_fatalities | integer |  |
+| ground_fatalities | integer |  |
+| acft_fire | text |  |
+| post_crash_fire | boolean |  |
+| light_cond | text |  |
+| light_group | text |  |
+| weather | text |  |
+| phase_code | text |  |
+| phase_group | text |  |
+| defining_event_code | text |  |
+| defining_event_group | text |  |
+| defining_event_text | text |  |
+| pic_category | text |  |
+| pic_age | integer |  |
+| pic_total_hours | double precision |  |
+| pic_make_model_hours | double precision |  |
+| pic_rotorcraft_hours | double precision |  |
+| n_findings | bigint |  |
+| has_findings | boolean |  |
+| n_helicopters_in_event | bigint |  |
+
+## mart.dim_condition
+
+| column | type | description |
+|---|---|---|
+| condition_key | text |  |
+| light_group | text |  |
+| weather | text |  |
+| sort_order | integer |  |
+
+## mart.dim_defining_event
+
+| column | type | description |
+|---|---|---|
+| defining_event_key | text |  |
+| defining_event_name | text |  |
+| member_codes | text |  |
+
+## mart.dim_engine_type
+
+| column | type | description |
+|---|---|---|
+| engine_type_key | text |  |
+| engine_type_name | text |  |
+| note | text |  |
+
+## mart.dim_mission
+
+| column | type | description |
+|---|---|---|
+| mission_key | text |  |
+| mission_name | text |  |
+| faa_use_categories | text |  |
+| sort_order | bigint |  |
+
+## mart.dim_phase
+
+| column | type | description |
+|---|---|---|
+| phase_key | text |  |
+| phase_name | text |  |
+| member_codes | text |  |
+
+## mart.dim_year
+
+| column | type | description |
+|---|---|---|
+| year | integer |  |
+| has_faa_use_split | boolean |  |
+| in_study_period | boolean |  |
+| in_mission_rate_years | boolean |  |
+| is_preliminary | boolean |  |
+| is_replication_only | boolean |  |
+| window_5yr | text |  |
+| is_post_ushst_2016 | boolean |  |
+| year_centred_2016 | integer |  |
+
+## mart.fact_accident
+
+| column | type | description |
+|---|---|---|
+| ev_id | text |  |
+| aircraft_key | integer |  |
+| ntsb_no | text |  |
+| ev_date | date |  |
+| year | integer |  |
+| mission_key | text |  |
+| engine_type_key | text |  |
+| phase_key | text |  |
+| defining_event_key | text |  |
+| condition_key | text |  |
+| in_rate_scope | boolean | TRUE = counts in rates (experimental helicopters excluded, D-001). |
+| is_experimental | boolean |  |
+| is_fatal | boolean |  |
+| is_serious | boolean |  |
+| is_destroyed | boolean |  |
+| fatalities_onboard | bigint |  |
+| serious_injuries_onboard | bigint |  |
+| post_crash_fire | boolean |  |
+| pic_category | text |  |
+| pic_total_hours | double precision |  |
+| pic_make_model_hours | double precision |  |
+| far_part | text |  |
+| acft_make | text |  |
+| acft_model | text |  |
+| is_territory_or_offshore | boolean |  |
+| n_helicopters_in_event | bigint |  |
+| has_findings | boolean |  |
+
+## mart.fact_exposure
+
+| column | type | description |
+|---|---|---|
+| year | integer |  |
+| mission_key | text |  |
+| engine_type_key | text |  |
+| hours | double precision |  |
+| var_hours | double precision | Sampling variance of hours; sum it across rows, then take SQRT for the standard error. |
+| se_hours | double precision |  |
+| includes_derived_cells | boolean |  |
+| hours_source | text |  |
+
+## mart.fact_exposure_annual
+
+| column | type | description |
+|---|---|---|
+| year | integer |  |
+| rotorcraft_hours | double precision |  |
+| rotorcraft_se_hours | double precision |  |
+| public_use_hours | double precision |  |
+| public_use_se_hours | double precision |  |
+| civil_hours_excl_public_use | double precision |  |
+| civil_se_hours | double precision |  |
+| public_use_pct | numeric |  |
+| hours_note | text |  |
+
+## mart.v_accident_detail
+
+| column | type | description |
+|---|---|---|
+| ev_id | text |  |
+| aircraft_key | integer |  |
+| ntsb_no | text |  |
+| ev_date | date |  |
+| year | integer |  |
+| mission_key | text |  |
+| engine_type_key | text |  |
+| phase_key | text |  |
+| defining_event_key | text |  |
+| condition_key | text |  |
+| is_fatal | boolean |  |
+| fatalities_onboard | bigint |  |
+| acft_make | text |  |
+| acft_model | text |  |
+| probable_cause_excerpt | text |  |
+
+## mart.v_rates_annual
+
+| column | type | description |
+|---|---|---|
+| year | integer |  |
+| accidents_incl_experimental | bigint |  |
+| fatal_incl_experimental | bigint |  |
+| accidents | bigint |  |
+| fatal_accidents | bigint |  |
+| rotorcraft_hours | double precision |  |
+| civil_hours_excl_public_use | double precision |  |
+| public_use_pct | numeric |  |
+| accident_rate_per_100k | double precision |  |
+| fatal_rate_per_100k | double precision |  |
+| accident_rate_excl_public_use | double precision |  |
+| fatal_rate_excl_public_use | double precision |  |
+| accidents_change_vs_prior_year | bigint |  |
+| hours_note | text |  |
+
+## mart.v_rates_by_mission_window
+
+| column | type | description |
+|---|---|---|
+| period | text |  |
+| mission_key | text |  |
+| accidents | numeric |  |
+| fatal_accidents | numeric |  |
+| hours | double precision |  |
+| se_hours | double precision |  |
+| accident_rate_per_100k | double precision |  |
+| fatal_rate_per_100k | double precision |  |
+
+## mart.v_rates_by_mission_year
+
+| column | type | description |
+|---|---|---|
+| year | integer |  |
+| mission_key | text |  |
+| accidents | bigint |  |
+| fatal_accidents | bigint |  |
+| hours | double precision |  |
+| var_hours | double precision |  |
+| se_hours | double precision |  |
+| accidents_5yr | numeric |  |
+| fatal_5yr | numeric |  |
+| hours_5yr | double precision |  |
+| se_hours_5yr | double precision |  |
+| years_with_hours_5yr | bigint |  |
+| accident_rate_5yr_per_100k | double precision |  |
+| fatal_rate_5yr_per_100k | double precision |  |
+
+## mart.v_severity
+
+| column | type | description |
+|---|---|---|
+| mission_key | text |  |
+| accidents | bigint |  |
+| fatal_accidents | bigint |  |
+| destroyed | bigint |  |
+| fatalities_onboard | numeric |  |
+| pct_fatal | numeric |  |
+| accident_rate_per_100k | double precision |  |
+| severity_rank | bigint |  |
+| frequency_rank | bigint |  |

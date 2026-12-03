@@ -6,6 +6,82 @@ reversed, add a new entry; do not edit the old one.
 
 ---
 
+## D-005 to D-008: Phase 2 build decisions (2026-12-03)
+
+Made while building `clean` and `mart`. D-005 to D-007 are technical calls with small
+effects, stated so they can be checked. **D-008 is an open question for the project owner**
+because it changes headline numbers.
+
+### D-005: Missing engine type is filled from the same make and model
+
+**Decision.** Engine type comes from NTSB `engines` (engine no. 1: REC -> PISTON, turbine
+types -> TURBINE). When that record is missing, use the engine type recorded for the same
+make + model in other helicopter records, **only if** every such record agrees.
+
+**Why.** A Robinson R44 is always piston and a Bell 407 always turbine, so the lookup adds
+no guess. 32 helicopters are recovered this way; 15 (0.7%) stay UNKNOWN.
+
+**Check.** `engine_type_source` column shows the origin of every value; the
+data-quality report counts them.
+
+### D-006: The pilot in command is crew member no. 1, if that person is a pilot
+
+**Decision.** PIC = the `Flight_Crew` row with `crew_no = 1` when its category is pilot,
+flight instructor, student pilot, check pilot or co-pilot. Their total hours and hours in
+the make/model come from `Flight_Time` (TOTL/ALL and TOTL/MAKE).
+
+**Why.** NTSB's form records the pilot in command first. In the data, crew no. 1 is
+PLT 85%, FLTI 12% (dual instruction, where the instructor is PIC) and DSTU 2% (student
+solo); no other rule is needed. Hours of 999,999 and other values above 60,000 are NTSB
+placeholders and are set to missing (a working lifetime is ~30,000 hours at most).
+
+**Check.** Missing PIC total hours: 3.7%; time in type: 10.5% (both reported, and the
+severity model will show complete-case and explicit-unknown versions).
+
+### D-007: FAA-suppressed engine cells are filled by subtraction, never by assumption
+
+**Decision.** FAA prints '*' when an estimate is too unreliable. When one engine type is
+hidden but the category total and the other engine are published, hidden = total - other
+(SE: square root of the sum of both variances, an upper bound). When both are hidden
+(3 categories in 2024) the hours go to engine type UNKNOWN.
+
+**Why.** This is arithmetic on published numbers, not an estimate of our own. Putting
+fully hidden cells under UNKNOWN means mission totals stay complete (a check proves
+PISTON + TURBINE + UNKNOWN = published total for every cell) without inventing a split.
+
+**What it costs.** Mission x engine hours for AERIAL_APP, AIR_MED and BUSINESS_CHARTER in
+2024 have an unsplit part. The rate GLM (Phase 3) uses mission and engine as separate
+terms, so it will either drop those 2024 cells or use the all-engine total; Phase 3 states
+which.
+
+### D-008 (OPEN): public-use hours are 22-35% of rotorcraft hours - larger than assumed
+
+**Finding.** FAA Table 3.3 parses cleanly for all 19 survey years. Public-use rotorcraft
+hours are **22-35% of all rotorcraft hours every year** (e.g. 2024: 0.86M of 2.89M). D-002
+assumed the adjustment would be modest.
+
+**Effect if D-002 is applied as approved.** All-mission rates rise by about 30-50%. For
+2017, the accident rate becomes 4.44 instead of 3.43 per 100,000 hours; USHST published
+3.55. USHST's 2017 rate implies about 3.46M hours, which is close to the full FAA total
+(3.32M) and far from the total without public use (2.57M). So USHST most likely does not
+subtract public-use hours. The Saleh et al. replication would also move away from their
+~4.8.
+
+**Effect on mission rates.** These cannot be adjusted, because FAA does not split public
+use by mission. Our data cannot show where those hours sit. Public-use helicopter work
+(police patrol, firefighting, state air ambulance) would most plausibly be reported as
+aerial observation, aerial application and air medical, so those segments' rates may be
+biased low by much more than "slightly". This is an expectation, not a measured result.
+
+**What the mart does now.** It stores **both** denominators (`mart.fact_exposure_annual`:
+`rotorcraft_hours` and `civil_hours_excl_public_use`; `mart.v_rates_annual` shows rates
+both ways). Nothing in the analysis has chosen one yet.
+
+**Needs the owner's decision before Phase 3:** which all-mission denominator is the primary
+one (see the Phase 2 report).
+
+---
+
 ## D-001 to D-004: Phase 1 gate decisions (2026-12-03)
 
 Approved by the project owner ("go with your recommendations") after reviewing the Phase 1
