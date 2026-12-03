@@ -1,0 +1,20 @@
+rule_order,far_part,type_fly,air_medical,site_seeing,mission_segment,faa_use_categories,rationale
+10,*,*,Y,*,AIR_MED,ga_air_med|p135_air_med,"NTSB air_medical flag = Y means the flight was an air-medical operation (patient, organ, or EMS positioning leg). FAA Q6 has Air Medical categories under both GA (Part 91) and Part 135, so the segment uses both. Positioning legs of EMS helicopters are kept here (not in Other) because an EMS operator's helicopter is dedicated to the mission; sensitivity check: move POSI legs to OTHER."
+20,*,*,*,Y,AIR_TOUR,ga_sightseeing|p135_air_tours,"NTSB site_seeing flag = Y. FAA Q6: Sight-seeing = commercial sightseeing under Part 91; Air Tours = commercial sightseeing under Part 135. Many Part 91 tours (91.147 letters of authorization) are coded type_fly OWRK/AOBV, so the flag takes priority over type_fly."
+30,*,FIRF,*,*,AERIAL_APP,ga_aerial_app_ag|ga_aerial_app_other,"FAA Q6 puts 'fire fighting including forest fires' in Other Aerial Application, even when flown under Part 133 with a bucket."
+40,*,POSI,*,*,OTHER,ga_other,"FAA Q6 explicitly puts positioning flights in 'Other' (and excludes them from Instructional). Air-medical positioning legs were taken earlier by rule 10."
+41,*,FERY,*,*,OTHER,ga_other,FAA Q6 explicitly puts ferrying in 'Other'.
+50,137,*,*,*,AERIAL_APP,ga_aerial_app_ag|ga_aerial_app_other,"Part 137 = agricultural aircraft operations. FAA splits aerial application into Agriculture and Other; both are kept together because NTSB does not separate them reliably (type_fly AAPL covers both)."
+60,133,*,*,*,EXTERNAL_LOAD,ga_external_load,FAA Q6 defines External Load as operations under Part 133 (rotorcraft external load).
+70,*,AAPL,*,*,AERIAL_APP,ga_aerial_app_ag|ga_aerial_app_other,NTSB Aerial Application outside Part 137 (a few Part 91 cases); same FAA categories as rule 50.
+71,*,EXLD,*,*,EXTERNAL_LOAD,ga_external_load,NTSB External Load coded outside Part 133 (a few Part 91/137 cases); FAA External Load.
+72,*,AOBV,*,*,AERIAL_OBS,ga_aerial_obs,"FAA Q6 Aerial Observation: mapping/photography, patrol, search and rescue, hunting, traffic advisory, ranching, surveillance, exploration. Matches NTSB Aerial Observation."
+73,*,INST,*,*,INSTRUCTION,ga_instructional,FAA Q6 Instructional = flying under supervision of a flight instructor incl. student solo. Matches NTSB Instructional.
+74,*,PERS,*,*,PERSONAL,ga_personal,FAA Q6 Personal/Recreation. Matches NTSB Personal.
+75,*,BUS,*,*,BUSINESS_CHARTER,ga_business|ga_corporate|p135_air_taxi,"NTSB Business. FAA splits business into with/without paid crew; NTSB cannot tell which, so both are used. Part 135 business-coded flights are on-demand charter = FAA Air Taxi, so Air Taxi is in this segment too (rule 80)."
+76,*,EXEC,*,*,BUSINESS_CHARTER,ga_business|ga_corporate|p135_air_taxi,NTSB Executive/Corporate = FAA Business with paid crew (called Corporate before 2015).
+80,135,*,*,*,BUSINESS_CHARTER,ga_business|ga_corporate|p135_air_taxi,"Remaining Part 135 accidents (most have no type_fly code because NTSB does not ask purpose for Part 135) that are not air medical or air tour = on-demand charter/cargo = FAA Air Taxi. Grouped with business transport because both are point-to-point carriage for a business purpose."
+90,*,OWRK,*,*,OTHER_WORK,ga_other_work,"FAA Q6 Other Work Use: construction, parachuting, aerial advertising, glider towing. NTSB Other Work Use is the same idea (e.g. powerline work, banner, animal herding)."
+91,*,ADRP,*,*,OTHER_WORK,ga_other_work,NTSB Air Drop ~ FAA Other Work (parachuting / dropping is listed there).
+95,*,FLTS,*,*,OTHER,ga_other,"NTSB Flight Test; FAA Q6 Other includes sales demos and proficiency flights, the closest match for test/maintenance flights."
+96,*,ASHO,*,*,OTHER,ga_other,NTSB Air Race/Show; FAA has no specific category - Other.
