@@ -30,7 +30,11 @@ Generated from the database catalog on 2026-12-04 by `python -m heli checks`. De
 | mart | fact_accident | table | One row per helicopter per accident, 2008-2024. Rates use only in_rate_scope = TRUE. |
 | mart | fact_exposure | table | FAA rotorcraft hours by year x mission x engine (no 2011). Includes public-use hours: FAA does not split public use by use category (D-002), so mission rates are biased low. |
 | mart | fact_exposure_annual | table | All-mission FAA rotorcraft hours per year, total and excluding public use (D-002). |
+| mart | glm_fit_stats | table | Fit statistics (log-likelihood, AIC, dispersion, NB alpha) of the rate GLMs. Written by python -m heli analysis. |
+| mart | glm_rate_ratios | table | Rate ratios (exp(coef)) with 95% CI from the Poisson and negative-binomial rate GLMs on mart.v_glm_cells. Written by python -m heli analysis. |
+| mart | rate_estimates | table | Phase 3 rates per 100k hours: Garwood exact CI and Monte Carlo CI with FAA survey error (10,000 draws, fixed seed). Written by python -m heli analysis. |
 | mart | v_accident_detail | view | One row per helicopter accident with a 400-character NTSB probable-cause excerpt. |
+| mart | v_glm_cells | view | Year x mission x engine cells (accidents, hours) for the rate GLM; rules in decision D-009. |
 | mart | v_prelim_counts | view | PRELIMINARY 2025+ helicopter accident counts by year and mission; never used in rates. |
 | mart | v_rates_annual | view | All-mission accidents and rates by year 2008-2024, with and without public-use hours. |
 | mart | v_rates_by_mission_window | view | Pooled mission rates per fixed 5-year window and for the full period (2011 excluded). |
@@ -442,6 +446,53 @@ Generated from the database catalog on 2026-12-04 by `python -m heli checks`. De
 | public_use_pct | numeric |  |
 | hours_note | text |  |
 
+## mart.glm_fit_stats
+
+| column | type | description |
+|---|---|---|
+| model | text |  |
+| parameters | bigint |  |
+| log_likelihood | double precision |  |
+| aic | double precision |  |
+| pearson_dispersion | double precision |  |
+| nb_alpha | double precision |  |
+
+## mart.glm_rate_ratios
+
+| column | type | description |
+|---|---|---|
+| model | text |  |
+| factor | text |  |
+| level | text |  |
+| reference | text |  |
+| rate_ratio | double precision |  |
+| rr_lower | double precision |  |
+| rr_upper | double precision |  |
+| p_value | double precision |  |
+| coef | double precision |  |
+| se | double precision |  |
+
+## mart.rate_estimates
+
+| column | type | description |
+|---|---|---|
+| scope | text |  |
+| variant | text |  |
+| period | text |  |
+| mission_key | text |  |
+| engine_type_key | text |  |
+| measure | text |  |
+| events | bigint |  |
+| hours | double precision |  |
+| se_hours | double precision |  |
+| se_pct | double precision |  |
+| rate_per_100k | double precision |  |
+| garwood_lower | double precision |  |
+| garwood_upper | double precision |  |
+| mc_lower | double precision |  |
+| mc_upper | double precision |  |
+| mc_widening_pct | double precision |  |
+
 ## mart.v_accident_detail
 
 | column | type | description |
@@ -461,6 +512,19 @@ Generated from the database catalog on 2026-12-04 by `python -m heli checks`. De
 | acft_make | text |  |
 | acft_model | text |  |
 | probable_cause_excerpt | text |  |
+
+## mart.v_glm_cells
+
+| column | type | description |
+|---|---|---|
+| year | integer |  |
+| year_centred_2016 | integer |  |
+| mission_key | text |  |
+| engine_type_key | text |  |
+| hours | double precision |  |
+| var_hours | double precision |  |
+| accidents | bigint |  |
+| fatal_accidents | bigint |  |
 
 ## mart.v_prelim_counts
 
