@@ -21,6 +21,8 @@ extend-include = ["*.ipynb"]
 # E/F = pyflakes + pycodestyle, I = import order, B = common bugs,
 # UP = modern syntax, PD = pandas pitfalls, NPY = numpy pitfalls
 select = ["E", "F", "I", "B", "UP", "PD", "NPY"]
+# PD008/PD009 forbid .at/.iat, but those are the right tool for reading one cell
+ignore = ["PD008", "PD009"]
 
 # ---------------------------------------------------------------- pytest
 [tool.pytest.ini_options]

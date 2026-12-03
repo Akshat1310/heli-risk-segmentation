@@ -27,3 +27,6 @@ pytest>=8
 ruff>=0.6
 sqlfluff>=3.2
 pre-commit>=3.8
+
+# legacy Excel (.xls) reader for 2005-2012 FAA survey tables
+xlrd>=2.0

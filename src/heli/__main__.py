@@ -25,10 +25,16 @@ def _env_check() -> int:
     return envcheck.run()
 
 
+def _download_check() -> int:
+    from heli import download
+
+    return download.run()
+
+
 # step name -> function returning an exit code (0 = success)
 STEPS: dict[str, Callable[[], int]] = {
     "env-check": _env_check,
-    "download-check": _not_yet(1),
+    "download-check": _download_check,
     "load-raw": _not_yet(1),
     "build-clean": _not_yet(2),
     "build-mart": _not_yet(2),
