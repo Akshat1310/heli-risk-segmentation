@@ -1,15 +1,18 @@
-"""Run the SQL pipeline: `build-clean`, `build-mart` and `checks`.
+"""Run the SQL pipeline: `build-clean`, `build-mart`, `checks` and the Phase 5 output views.
 
 Every transformation lives in numbered .sql files under sql/; this module only
   1. copies the hand-reviewed reference CSVs (and FAA public-use hours) into `raw`
      as exact copies, so SQL can join to them,
   2. executes the .sql files of one folder in file-name order, each in one transaction,
-  3. runs the data-quality checks and stops the pipeline when one fails.
+  3. runs the data-quality checks and stops the pipeline when one fails,
+  4. (Phase 5) builds the output views in sql/06_outputs on top of the tables that
+     `analysis` writes, and runs their checks in sql/07_output_checks (D-020).
 """
 
 from __future__ import annotations
 
 import csv
+import re
 from pathlib import Path
 
 import psycopg
@@ -95,24 +98,39 @@ def build_mart() -> int:
 CHECK_COLUMNS = ["check_file", "check_name", "n_bad", "max_allowed", "detail"]
 
 
+def _check_rows(conn: psycopg.Connection, folder: str) -> list[dict]:
+    """Run every check file of sql/<folder>; each returns (check_name, n_bad, max_allowed,
+    detail) rows."""
+    results = []
+    for path in sql_files(folder):
+        cur = conn.execute(path.read_text(encoding="utf-8"))
+        for name, n_bad, max_allowed, detail in cur.fetchall():
+            results.append(
+                {
+                    "check_file": path.name,
+                    "check_name": name,
+                    "n_bad": float(n_bad),
+                    "max_allowed": float(max_allowed),
+                    "detail": detail,
+                }
+            )
+    return results
+
+
+def _print_checks(results: list[dict]) -> list[dict]:
+    """Print PASS/FAIL lines and return the failed checks."""
+    for r in results:
+        ok = "PASS" if r["n_bad"] <= r["max_allowed"] else "FAIL"
+        print(f"  {ok} {r['check_name']:45s} {r['n_bad']:>10g} (max {r['max_allowed']:g})")
+    return [r for r in results if r["n_bad"] > r["max_allowed"]]
+
+
 def run_checks(verbose: bool = True) -> list[dict]:
     """Run sql/04_checks. Each file is one SELECT returning (check_name, n_bad, max_allowed,
     detail); a check passes when n_bad <= max_allowed. Results are stored in
     mart.dq_check_results (for the data-quality report) and returned."""
-    results = []
     with pg_connect() as conn:
-        for path in sql_files("04_checks"):
-            cur = conn.execute(path.read_text(encoding="utf-8"))
-            for name, n_bad, max_allowed, detail in cur.fetchall():
-                results.append(
-                    {
-                        "check_file": path.name,
-                        "check_name": name,
-                        "n_bad": float(n_bad),
-                        "max_allowed": float(max_allowed),
-                        "detail": detail,
-                    }
-                )
+        results = _check_rows(conn, "04_checks")
         conn.execute("CREATE SCHEMA IF NOT EXISTS mart")
         conn.execute("DROP TABLE IF EXISTS mart.dq_check_results")
         conn.execute(
@@ -127,9 +145,7 @@ def run_checks(verbose: bool = True) -> list[dict]:
                 (*[r[c] for c in CHECK_COLUMNS], r["n_bad"] <= r["max_allowed"]),
             )
     if verbose:
-        for r in results:
-            ok = "PASS" if r["n_bad"] <= r["max_allowed"] else "FAIL"
-            print(f"  {ok} {r['check_name']:45s} {r['n_bad']:>10g} (max {r['max_allowed']:g})")
+        _print_checks(results)
     return results
 
 
@@ -141,4 +157,54 @@ def checks() -> int:
             print(f"   - {r['check_name']}: {r['detail']}")
         return 1
     print("All data-quality checks passed.")
+    return 0
+
+
+# ------------------------------------------------------------------ Phase 5 output views
+
+OUTPUT_FOLDER = "06_outputs"
+OUTPUT_CHECK_FOLDER = "07_output_checks"
+
+
+def output_view_names() -> list[str]:
+    """Every view created in sql/06_outputs (read from the files, so the list never drifts)."""
+    names: list[str] = []
+    for path in sql_files(OUTPUT_FOLDER):
+        names += re.findall(r"CREATE VIEW ([\w.]+)", path.read_text(encoding="utf-8"))
+    return names
+
+
+def drop_output_views(conn) -> None:
+    """Drop the output views before `analysis` replaces the tables they read.
+
+    pandas `to_sql(if_exists="replace")` runs a plain DROP TABLE, which PostgreSQL refuses
+    while a view depends on the table. `build_outputs` recreates the views afterwards.
+    Works with a psycopg connection or a SQLAlchemy connection.
+    """
+    for name in output_view_names():
+        stmt = f"DROP VIEW IF EXISTS {name} CASCADE"
+        if isinstance(conn, psycopg.Connection):
+            conn.execute(stmt)
+        else:
+            from sqlalchemy import text
+
+            conn.execute(text(stmt))
+
+
+def build_outputs() -> int:
+    """Create the Phase 5 output views, then run their checks; 1 = a check failed."""
+    with pg_connect() as conn:
+        run_folder(conn, OUTPUT_FOLDER)
+        failed = _print_checks(_check_rows(conn, OUTPUT_CHECK_FOLDER))
+    if failed:
+        print(f"FAILED: {len(failed)} output check(s) - pipeline stopped.")
+        for r in failed:
+            print(f"   - {r['check_name']}: {r['detail']}")
+        return 1
+    print("All output checks passed.")
+    # `build-mart` drops these views (CASCADE), and `checks` runs before `analysis`, so the
+    # data dictionary is regenerated here to include them.
+    from heli import quality
+
+    quality.write_reports()
     return 0

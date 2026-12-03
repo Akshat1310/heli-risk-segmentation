@@ -606,9 +606,12 @@ def _mission_engine_table(table: pd.DataFrame) -> pd.DataFrame:
 
 
 def run() -> int:
-    from heli import charts
+    from heli import charts, sqlrun
 
     engine = get_engine()
+    # Phase 5 views read the tables written below; drop them first (rebuilt at the end)
+    with engine.begin() as conn:
+        sqlrun.drop_output_views(conn)
     table, notes = build_rate_table(engine)
     rr, fit_stats, tests = run_glm(engine)
     funnel = pd.read_sql(GLM_FUNNEL_SQL, engine).iloc[0]
@@ -622,4 +625,9 @@ def run() -> int:
     # Phase 4: severity, cause mix, trend, credibility (reads the same mart)
     from heli import phase4
 
-    return phase4.run()
+    code = phase4.run()
+    if code != 0:
+        return code
+    # Phase 5: rate card + Power BI views over the tables just written, and their checks
+    print("analysis: building output views (sql/06_outputs) and their checks")
+    return sqlrun.build_outputs()

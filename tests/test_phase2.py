@@ -31,7 +31,7 @@ def test_reference_groups_are_valid(file, key, group):
 
 # --------------------------------------------------------------------------- SQL files
 
-SQL_FOLDERS = ["02_clean", "03_mart", "04_checks", "05_views"]
+SQL_FOLDERS = ["02_clean", "03_mart", "04_checks", "05_views", "06_outputs", "07_output_checks"]
 
 
 @pytest.mark.parametrize("folder", SQL_FOLDERS)
@@ -41,7 +41,7 @@ def test_sql_files_are_numbered(folder):
     assert all(re.match(r"\d{2}_\w+\.sql$", f.name) for f in files)
 
 
-@pytest.mark.parametrize("folder", ["02_clean", "03_mart", "05_views"])
+@pytest.mark.parametrize("folder", ["02_clean", "03_mart", "05_views", "06_outputs"])
 def test_every_create_is_idempotent(folder):
     """Each CREATE TABLE/VIEW must be preceded by a DROP ... IF EXISTS of the same object,
     so every file can be re-run safely."""
