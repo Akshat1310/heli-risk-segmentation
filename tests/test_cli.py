@@ -16,4 +16,4 @@ def test_unknown_step_is_rejected():
 
 def test_unbuilt_step_returns_nonzero():
     # a step that is not built yet must not pretend to succeed
-    assert main(["analysis"]) != 0
+    assert main(["export-excel"]) != 0

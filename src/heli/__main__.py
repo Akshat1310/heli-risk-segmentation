@@ -63,6 +63,12 @@ def _checks() -> int:
     return code
 
 
+def _analysis() -> int:
+    from heli import analysis
+
+    return analysis.run()
+
+
 # step name -> function returning an exit code (0 = success)
 STEPS: dict[str, Callable[[], int]] = {
     "env-check": _env_check,
@@ -72,7 +78,7 @@ STEPS: dict[str, Callable[[], int]] = {
     "build-clean": _build_clean,
     "build-mart": _build_mart,
     "checks": _checks,
-    "analysis": _not_yet(3),
+    "analysis": _analysis,
     "export-excel": _not_yet(5),
 }
 
