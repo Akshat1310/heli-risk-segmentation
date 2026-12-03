@@ -1,0 +1,70 @@
+"""Command-line entry point: `python -m heli <step>`.
+
+Windows has no `make`, so this CLI is the single way to run the pipeline.
+Steps are filled in phase by phase; a step that is not built yet says which phase builds it.
+"""
+
+from __future__ import annotations
+
+import argparse
+import sys
+from collections.abc import Callable
+
+
+def _not_yet(phase: int) -> Callable[[], int]:
+    def _run() -> int:
+        print(f"This step is built in Phase {phase} and is not implemented yet.")
+        return 2
+
+    return _run
+
+
+def _env_check() -> int:
+    from heli import envcheck
+
+    return envcheck.run()
+
+
+# step name -> function returning an exit code (0 = success)
+STEPS: dict[str, Callable[[], int]] = {
+    "env-check": _env_check,
+    "download-check": _not_yet(1),
+    "load-raw": _not_yet(1),
+    "build-clean": _not_yet(2),
+    "build-mart": _not_yet(2),
+    "checks": _not_yet(2),
+    "analysis": _not_yet(3),
+    "export-excel": _not_yet(5),
+}
+
+# `all` runs the data pipeline in order (env-check is a setup helper, not part of `all`)
+PIPELINE = [
+    "download-check",
+    "load-raw",
+    "build-clean",
+    "build-mart",
+    "checks",
+    "analysis",
+    "export-excel",
+]
+
+
+def _run_all() -> int:
+    for step in PIPELINE:
+        print(f"==> {step}")
+        code = STEPS[step]()
+        if code != 0:
+            print(f"Stopped: step '{step}' returned {code}.")
+            return code
+    return 0
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(prog="python -m heli", description=__doc__)
+    parser.add_argument("step", choices=[*STEPS, "all"], help="pipeline step to run")
+    args = parser.parse_args(argv)
+    return _run_all() if args.step == "all" else STEPS[args.step]()
+
+
+if __name__ == "__main__":
+    sys.exit(main())
