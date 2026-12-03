@@ -1,6 +1,6 @@
 # Data dictionary
 
-Generated from the database catalog on 2026-12-03 by `python -m heli checks`. Descriptions come from `COMMENT ON` statements in `sql/`, so they change with the code. Raw NTSB columns are documented by NTSB (`eadmspub.pdf`, https://www.ntsb.gov/Pages/AviationDownloadDataDictionary.aspx).
+Generated from the database catalog on 2026-12-04 by `python -m heli checks`. Descriptions come from `COMMENT ON` statements in `sql/`, so they change with the code. Raw NTSB columns are documented by NTSB (`eadmspub.pdf`, https://www.ntsb.gov/Pages/AviationDownloadDataDictionary.aspx).
 
 ## Tables and views
 
@@ -31,6 +31,7 @@ Generated from the database catalog on 2026-12-03 by `python -m heli checks`. De
 | mart | fact_exposure | table | FAA rotorcraft hours by year x mission x engine (no 2011). Includes public-use hours: FAA does not split public use by use category (D-002), so mission rates are biased low. |
 | mart | fact_exposure_annual | table | All-mission FAA rotorcraft hours per year, total and excluding public use (D-002). |
 | mart | v_accident_detail | view | One row per helicopter accident with a 400-character NTSB probable-cause excerpt. |
+| mart | v_prelim_counts | view | PRELIMINARY 2025+ helicopter accident counts by year and mission; never used in rates. |
 | mart | v_rates_annual | view | All-mission accidents and rates by year 2008-2024, with and without public-use hours. |
 | mart | v_rates_by_mission_window | view | Pooled mission rates per fixed 5-year window and for the full period (2011 excluded). |
 | mart | v_rates_by_mission_year | view | Mission x year counts/hours and trailing 5-year rates (no single-year mission rates). |
@@ -460,6 +461,16 @@ Generated from the database catalog on 2026-12-03 by `python -m heli checks`. De
 | acft_make | text |  |
 | acft_model | text |  |
 | probable_cause_excerpt | text |  |
+
+## mart.v_prelim_counts
+
+| column | type | description |
+|---|---|---|
+| year | integer |  |
+| mission_key | text |  |
+| accidents | bigint |  |
+| fatal_accidents | bigint |  |
+| with_findings | bigint |  |
 
 ## mart.v_rates_annual
 
