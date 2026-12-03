@@ -203,4 +203,4 @@ def _write_snapshot(state: dict[str, str]) -> None:
         "| SHA-256 | Notes |\n"
         "|---|---|---|---|---|---|\n"
     )
-    SNAPSHOT_MD.write_text(header + "\n".join(rows) + "\n", "utf-8")
+    SNAPSHOT_MD.write_text(header + "\n".join(rows) + "\n", "utf-8", newline="\n")

@@ -393,8 +393,8 @@ def validation_report(acc: pd.DataFrame, hours: pd.DataFrame) -> str:
 
 def run() -> int:
     acc, hrs = load_accidents(), load_hours()
-    (DOCS / "sample_size.md").write_text(sample_size_report(acc, hrs), "utf-8")
-    (DOCS / "validation_tables.md").write_text(validation_report(acc, hrs), "utf-8")
+    (DOCS / "sample_size.md").write_text(sample_size_report(acc, hrs), "utf-8", newline="\n")
+    (DOCS / "validation_tables.md").write_text(validation_report(acc, hrs), "utf-8", newline="\n")
     print("wrote docs/sample_size.md and docs/validation_tables.md")
     return 0
 
