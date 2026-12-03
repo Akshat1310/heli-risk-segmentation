@@ -57,3 +57,19 @@ FROM raw.ref_occurrence_groups;
 ALTER TABLE clean.ref_occurrence ADD PRIMARY KEY (occurrence_code);
 COMMENT ON TABLE clean.ref_occurrence IS
 'NTSB occurrence codes with a defining-event group (reference/occurrence_groups.csv).';
+
+-- 5. FAA's 2011 rotorcraft-hours estimate (Aerospace Forecast; no 2011 survey, D-003).
+-- Used only for the all-mission trend (Q4), always flagged, never for mission rates.
+DROP TABLE IF EXISTS clean.ref_faa_hours_2011_forecast CASCADE;
+CREATE TABLE clean.ref_faa_hours_2011_forecast AS
+SELECT
+    year::INTEGER AS year,
+    engine_type,
+    hours_thousands::NUMERIC * 1000 AS hours,
+    source,
+    location,
+    note
+FROM raw.ref_faa_hours_2011_forecast;
+ALTER TABLE clean.ref_faa_hours_2011_forecast ADD PRIMARY KEY (year, engine_type);
+COMMENT ON TABLE clean.ref_faa_hours_2011_forecast IS
+'2011 rotorcraft hours from FAA Aerospace Forecast FY2013-2033 Table 29 (estimate, no SE).';

@@ -162,6 +162,7 @@ SELECT
     1e5 * a.accidents / e.civil_hours_excl_public_use AS accident_rate_excl_public_use,
     1e5 * a.fatal_accidents / e.civil_hours_excl_public_use AS fatal_rate_excl_public_use,
     a.accidents - LAG(a.accidents) OVER (ORDER BY e.year) AS accidents_change_vs_prior_year,
+    e.is_survey_year,
     e.hours_note
 FROM mart.fact_exposure_annual AS e
 INNER JOIN acc AS a ON e.year = a.year;

@@ -1,0 +1,4 @@
+year,engine_type,hours_thousands,source,location,note
+2011,PISTON,785,FAA Aerospace Forecast FY2013-2033,"Table 29 Active General Aviation and Air Taxi Hours Flown, printed p.121 (PDF p.125)","FAA estimate, not a survey measurement: no standard error. No 2011 GA survey was run (D-003)."
+2011,TURBINE,2545,FAA Aerospace Forecast FY2013-2033,"Table 29 Active General Aviation and Air Taxi Hours Flown, printed p.121 (PDF p.125)","FAA estimate, not a survey measurement: no standard error. No 2011 GA survey was run (D-003)."
+2011,total,3331,FAA Aerospace Forecast FY2013-2033,"Table 29 Active General Aviation and Air Taxi Hours Flown, printed p.121 (PDF p.125)","Rotorcraft total as printed (piston + turbine = 3,330 after rounding). The table's 2006-2010 rotorcraft totals equal the survey totals exactly."

@@ -42,7 +42,7 @@ yrs AS (
     SELECT r.*, e.rotorcraft_se_hours, e.civil_se_hours
     FROM mart.v_rates_annual AS r
     INNER JOIN mart.fact_exposure_annual AS e ON r.year = e.year
-    WHERE r.rotorcraft_hours IS NOT NULL
+    WHERE e.is_survey_year  -- 2011 (forecast estimate, D-003) is not in this total
 )
 SELECT
     SUM(accidents) AS accidents,

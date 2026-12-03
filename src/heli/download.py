@@ -120,6 +120,19 @@ SOURCES.append(
     )
 )
 
+# D-003: there is no 2011 survey. FAA's own 2011 rotorcraft-hours estimate is in the
+# FAA Aerospace Forecast FY2013-2033, Table 29 (printed p.121). The figure is transcribed
+# into reference/faa_hours_2011_forecast.csv; this entry keeps the source PDF hashed.
+SOURCES.append(
+    Source(
+        "faa",
+        "aerospace_forecast_fy2013_2033.pdf",
+        "https://rosap.ntl.bts.gov/view/dot/59850/dot_59850_DS1.pdf",
+        "FAA Aerospace Forecast FY2013-2033; Table 29 gives the 2011 rotorcraft-hours "
+        "estimate (D-003)",
+    )
+)
+
 # Files that people save by hand (e.g. FAA tables) are listed in this JSON so they
 # still get hashed into SNAPSHOT.md. Format: [{"folder", "filename", "url", "note"}].
 MANUAL_SOURCES_FILE = REPO_ROOT / "reference" / "manual_sources.json"

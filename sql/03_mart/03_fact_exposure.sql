@@ -32,29 +32,45 @@ COMMENT ON COLUMN mart.fact_exposure.var_hours IS
 'Sampling variance of hours; sum it across rows, then take SQRT for the standard error.';
 
 -- fact_exposure_annual: all-mission hours per year (a different grain: includes the
--- public-use split, which FAA publishes only at this level). 2011 = no survey.
+-- public-use split, which FAA publishes only at this level). 2011 has no survey: its
+-- total is FAA's Aerospace Forecast estimate (D-003), flagged by is_survey_year = FALSE.
 DROP TABLE IF EXISTS mart.fact_exposure_annual CASCADE;
 CREATE TABLE mart.fact_exposure_annual AS
+WITH
+forecast AS (
+    SELECT
+        year,
+        hours
+    FROM clean.ref_faa_hours_2011_forecast
+    WHERE engine_type = 'total'
+)
+
 SELECT
     y.year,
-    a.rotorcraft_hours,
+    COALESCE(a.rotorcraft_hours, f.hours) AS rotorcraft_hours,
     a.rotorcraft_se_hours,
     a.public_use_hours,
     a.public_use_se_hours,
     a.civil_hours_excl_public_use,
     a.civil_se_hours,
     ROUND((100 * a.public_use_hours / a.rotorcraft_hours)::NUMERIC, 1) AS public_use_pct,
+    a.year IS NOT NULL AS is_survey_year,
     CASE
-        WHEN a.year IS NULL AND y.year = 2011
-            THEN 'No FAA survey for 2011; Aerospace Forecast estimate not yet sourced (D-003)'
+        WHEN a.year IS NULL AND f.year IS NOT NULL
+            THEN 'No FAA survey for 2011: FAA Aerospace Forecast estimate, no SE (D-003)'
+        WHEN a.year IS NULL THEN 'No hours'
         WHEN a.rotorcraft_total_derived THEN 'Total derived as piston + turbine'
         ELSE 'Published'
     END AS hours_note
 FROM mart.dim_year AS y
 LEFT JOIN clean.faa_hours_annual AS a ON y.year = a.year
+LEFT JOIN forecast AS f ON y.year = f.year
 WHERE y.year BETWEEN 2005 AND 2024;
 
 ALTER TABLE mart.fact_exposure_annual ADD PRIMARY KEY (year);
 ALTER TABLE mart.fact_exposure_annual ADD FOREIGN KEY (year) REFERENCES mart.dim_year (year);
 COMMENT ON TABLE mart.fact_exposure_annual IS
-'All-mission FAA rotorcraft hours per year, total and excluding public use (D-002).';
+'All-mission FAA rotorcraft hours per year, total and excluding public use (D-002). '
+'2011 = Aerospace Forecast estimate (is_survey_year = FALSE, D-003).';
+COMMENT ON COLUMN mart.fact_exposure_annual.is_survey_year IS
+'TRUE = FAA survey measurement with SE; FALSE = 2011 forecast estimate (trend work only).';

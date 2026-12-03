@@ -24,6 +24,7 @@ REFERENCE_TABLES = {
     "mission_crosswalk.csv": "ref_mission_crosswalk",
     "phase_groups.csv": "ref_phase_groups",
     "occurrence_groups.csv": "ref_occurrence_groups",
+    "faa_hours_2011_forecast.csv": "ref_faa_hours_2011_forecast",  # D-003
 }
 
 
