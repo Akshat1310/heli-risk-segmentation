@@ -41,9 +41,9 @@ phase_code,phase_name,phase_group,source,rationale
 551,Landing-Flare/Touchdown,LANDING,dictionary,As 550.
 552,Landing-Landing Roll,LANDING,dictionary,As 550.
 553,Landing-aborted after touchdown,LANDING,data text,"Code not in the NTSB data dictionary; meaning read from occurrence_description in Events_Sequence."
-600,Emergency Descent,AUTOROTATION_EMERGENCY,dictionary,Emergency descent; grouped with autorotation (both are the response to an emergency).
-601,Autorotation,AUTOROTATION_EMERGENCY,data text,"Code not in the NTSB data dictionary; meaning read from occurrence_description. Includes practice autorotations (instruction), which matters for the instruction segment."
-650,Uncontrolled Descent,AUTOROTATION_EMERGENCY,dictionary,Few cases; grouped with emergency descent.
+600,Emergency Descent,AUTOROTATION,dictionary,Emergency descent; grouped with autorotation (both are the response to an emergency).
+601,Autorotation,AUTOROTATION,data text,"Not in the NTSB dictionary; meaning from occurrence_description. 64% are instructional flights (practice autorotations), so the group is not called emergency (author's decision)."
+650,Uncontrolled Descent,AUTOROTATION,dictionary,Few cases; grouped with emergency descent.
 700,Post-Impact,OTHER_UNKNOWN,dictionary,Rarely a defining phase.
 750,After Landing,GROUND,dictionary,On the ground after landing.
 800,Other,OTHER_UNKNOWN,dictionary,Unspecified.

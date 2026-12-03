@@ -23,10 +23,10 @@ occurrence_code,occurrence_name,event_group,source,rationale
 120,Control flight into terr/obj,COLLISION_TERRAIN_OBJECT,dictionary,"CFIT: a controllable aircraft flown into terrain, water or an obstacle."
 130,Emergency descent initiated,OTHER_UNKNOWN,dictionary,Response not a cause.
 140,Engine shutdown,POWER_LOSS,dictionary,Engine stopped.
-150,Fire/smoke (non-impact),FIRE,dictionary,In-flight fire before impact.
-160,Explosion (non-impact),FIRE,dictionary,As 150.
-170,Fire/smoke (post-impact),FIRE,dictionary,Rarely defining; post-crash fire is analysed as a severity factor instead.
-180,Explosion (post-impact),FIRE,dictionary,As 170.
+150,Fire/smoke (non-impact),OTHER_UNKNOWN,dictionary,Merged into OTHER_UNKNOWN: only 12 accidents.
+160,Explosion (non-impact),OTHER_UNKNOWN,dictionary,Merged into OTHER_UNKNOWN: only 12 accidents.
+170,Fire/smoke (post-impact),OTHER_UNKNOWN,dictionary,Merged into OTHER_UNKNOWN: only 12 accidents.
+180,Explosion (post-impact),OTHER_UNKNOWN,dictionary,Merged into OTHER_UNKNOWN: only 12 accidents.
 190,Fuel related,FUEL,dictionary,"Fuel management: kept apart from mechanical power loss because the cause is usually operational, not mechanical."
 191,Fuel starvation,FUEL,dictionary,As 190.
 192,Fuel exhaustion,FUEL,dictionary,As 190.
@@ -34,7 +34,7 @@ occurrence_code,occurrence_name,event_group,source,rationale
 194,Wrong fuel,FUEL,dictionary,As 190.
 200,Ground collision,GROUND_LANDING,dictionary,Collision while on the ground.
 210,Icing encounter,WEATHER_VISIBILITY,dictionary,Weather.
-220,Low altitude operations,COLLISION_TERRAIN_OBJECT,dictionary,"NTSB uses this for wire / obstacle strikes during low flying; grouped with collisions."
+220,Low altitude operations,WIRE_OBSTACLE_LOW_ALT,dictionary,"Own group: 58% of these accidents name a wire, power line or cable in the probable cause; wire strikes are a known helicopter hazard (author's decision)."
 230,Loss of control on ground,GROUND_LANDING,dictionary,Ground.
 231,Dynamic Rollover,GROUND_LANDING,dictionary,Helicopter-specific; happens on/near the ground at takeoff or landing.
 232,Ground resonance,GROUND_LANDING,dictionary,Helicopter-specific; on the ground with rotors turning.
