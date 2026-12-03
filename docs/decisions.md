@@ -6,6 +6,43 @@ reversed, add a new entry; do not edit the old one.
 
 ---
 
+## D-020: How the calculator and the report present the rates (2026-12-04)
+
+Phase 5 choices that change what an underwriter sees. None changes a rate.
+
+1. **Which interval is the low / high band.** The Monte Carlo 95% interval (exact
+   Poisson counts + FAA survey error on hours, 10,000 draws, Phase 3), not the Garwood
+   interval. It is the wider of the two (by 1-6%), and it is the only one that admits the
+   hours are an estimate. Garwood bounds stay in `mart.v_mission_rate_card` for comparison.
+2. **"Thin data" flag.** D-016 says Z is shown as a flag but not where the line is. Under
+   the classical standard (n_full = 1,082) every mission is below full credibility, so a
+   flag at Z < 1 would flag everything and say nothing. The line is the looser standard's
+   full credibility, **271 accidents** (+-10% at 90%): Aerial App (297), Instruction (359)
+   and Personal (416) are "Adequate", the other seven "Thin". Z itself is still shown.
+   Fatal-accident counts (13-78) are below 271 for every mission; the Notes sheet says so.
+3. **Totals of the bands.** The calculator adds the missions' low (and high) bounds. That
+   assumes all missions are at their high end together, so the total band is wider than a
+   true 95% interval for the operator (conservative). A correct total interval would need
+   the joint simulation per operator; not worth it for a pricing aid, and stated on the
+   sheet.
+4. **P(at least one accident in a year) = 1 - exp(-expected).** Poisson arrivals, the
+   same model as the rates.
+5. **Where the output views live.** `sql/06_outputs` (views over tables that `analysis`
+   writes) and `sql/07_output_checks` (6 checks). They are built at the end of `analysis`,
+   not in `build-mart`, because their source tables do not exist before `analysis` on a
+   clean clone. `analysis` drops them first, since pandas cannot replace a table a view
+   depends on. A failing output check stops the pipeline before Excel is written.
+6. **Power BI guards.** Rate measures return blank (a) for one mission in one year (the
+   sample-size rule) and (b) when phase, defining event or light/weather is filtered,
+   because hours exist for none of these (D-019). Bars with intervals read `rate_card`,
+   and slicers are set not to filter them, so a bar never shows a sliced rate with a
+   full-period interval.
+7. **Refresh safety for the workbook.** `export-excel` keeps the user's file when the
+   rates and layout are unchanged, and refuses to overwrite a file with a hand-made Data
+   Table when they changed. The workbook is byte-reproducible (fixed timestamps).
+
+---
+
 ## D-019: Night and IMC are severity factors only; no frequency rate (2026-12-04)
 
 **Question.** Can the calculator price night or IMC flying as an accident *frequency*
