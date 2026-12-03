@@ -1,0 +1,99 @@
+occurrence_code,occurrence_name,event_group,source,rationale
+000,Unknown or undetermined,OTHER_UNKNOWN,dictionary,No information.
+010,Aircraft loading event,GROUND_LANDING,dictionary,Ground handling.
+020,Aircraft servicing event,GROUND_LANDING,dictionary,Ground handling.
+030,Preflight or dispatch event,GROUND_LANDING,dictionary,Ground handling.
+040,Aircraft maintenance event,SYSTEM_FAILURE,dictionary,Maintenance-related events are grouped with system failures (Saleh et al. treat maintenance as a system risk factor).
+050,Aircraft inspection event,SYSTEM_FAILURE,dictionary,As 040.
+060,Attempted remediation/recovery,OTHER_UNKNOWN,dictionary,Describes a response not a cause.
+070,Airport occurrence,GROUND_LANDING,dictionary,Ground.
+080,Ground handling event,GROUND_LANDING,dictionary,Ground.
+081,AC/prop/rotor contact w person,GROUND_LANDING,dictionary,Usually on the ground with rotors turning.
+082,Prop/jet/rotor blast/suction,GROUND_LANDING,dictionary,Ground.
+090,Abnormal runway contact,GROUND_LANDING,dictionary,Landing/touchdown event.
+091,Tailstrike,GROUND_LANDING,dictionary,Landing/touchdown event (tail rotor strike on touchdown).
+092,Hard landing,GROUND_LANDING,dictionary,Landing event; includes failed practice autorotations.
+093,Dragged wing/rotor/float/other,GROUND_LANDING,dictionary,Landing event.
+094,Landing gear collapse,GROUND_LANDING,dictionary,Landing event.
+095,Landing gear not configured,GROUND_LANDING,dictionary,Landing event.
+096,Nose over/nose down,GROUND_LANDING,dictionary,Landing event.
+097,Roll over,GROUND_LANDING,dictionary,Landing/ground event.
+100,Air traffic event,OTHER_UNKNOWN,dictionary,Rare for helicopters.
+110,Cabin safety event,OTHER_UNKNOWN,dictionary,Rare.
+120,Control flight into terr/obj,COLLISION_TERRAIN_OBJECT,dictionary,"CFIT: a controllable aircraft flown into terrain, water or an obstacle."
+130,Emergency descent initiated,OTHER_UNKNOWN,dictionary,Response not a cause.
+140,Engine shutdown,POWER_LOSS,dictionary,Engine stopped.
+150,Fire/smoke (non-impact),FIRE,dictionary,In-flight fire before impact.
+160,Explosion (non-impact),FIRE,dictionary,As 150.
+170,Fire/smoke (post-impact),FIRE,dictionary,Rarely defining; post-crash fire is analysed as a severity factor instead.
+180,Explosion (post-impact),FIRE,dictionary,As 170.
+190,Fuel related,FUEL,dictionary,"Fuel management: kept apart from mechanical power loss because the cause is usually operational, not mechanical."
+191,Fuel starvation,FUEL,dictionary,As 190.
+192,Fuel exhaustion,FUEL,dictionary,As 190.
+193,Fuel contamination,FUEL,dictionary,As 190.
+194,Wrong fuel,FUEL,dictionary,As 190.
+200,Ground collision,GROUND_LANDING,dictionary,Collision while on the ground.
+210,Icing encounter,WEATHER_VISIBILITY,dictionary,Weather.
+220,Low altitude operations,COLLISION_TERRAIN_OBJECT,dictionary,"NTSB uses this for wire / obstacle strikes during low flying; grouped with collisions."
+230,Loss of control on ground,GROUND_LANDING,dictionary,Ground.
+231,Dynamic Rollover,GROUND_LANDING,dictionary,Helicopter-specific; happens on/near the ground at takeoff or landing.
+232,Ground resonance,GROUND_LANDING,dictionary,Helicopter-specific; on the ground with rotors turning.
+240,Loss of control in flight,LOSS_OF_CONTROL,dictionary,LOC-I.
+241,Aerodynamic stall/spin,LOSS_OF_CONTROL,dictionary,LOC-I.
+242,Loss of tail rotor effectiveness,LOSS_OF_CONTROL,dictionary,"LTE: helicopter-specific LOC-I."
+243,Retreating blade stall,LOSS_OF_CONTROL,dictionary,LOC-I.
+244,Settling with power/vortex ring state,LOSS_OF_CONTROL,dictionary,LOC-I.
+245,Mast bumping,LOSS_OF_CONTROL,dictionary,LOC-I.
+250,Midair collision,COLLISION_TERRAIN_OBJECT,dictionary,Collision.
+260,Near midair collision,OTHER_UNKNOWN,dictionary,Rare.
+270,Abrupt maneuver,LOSS_OF_CONTROL,dictionary,Handling event in flight.
+271,Inflight upset,LOSS_OF_CONTROL,dictionary,LOC-I.
+280,Course deviation,OTHER_UNKNOWN,dictionary,Navigation.
+281,Course deviation,OTHER_UNKNOWN,data text,Code not in the dictionary; meaning read from occurrence_description.
+282,Altitude deviation,OTHER_UNKNOWN,data text,Code not in the dictionary; meaning read from occurrence_description.
+283,Airspace incursion,OTHER_UNKNOWN,data text,Code not in the dictionary; meaning read from occurrence_description.
+284,Wrong surface or wrong airport,OTHER_UNKNOWN,data text,Code not in the dictionary; meaning read from occurrence_description.
+290,Altitude deviation,OTHER_UNKNOWN,dictionary,Navigation.
+300,Runway excursion,GROUND_LANDING,dictionary,Landing/takeoff surface event.
+310,Runway incursion animal,GROUND_LANDING,dictionary,Ground.
+320,Runway incursion veh/AC/person,GROUND_LANDING,dictionary,Ground.
+330,Sys/Comp malf/fail (non-power),SYSTEM_FAILURE,dictionary,Airframe or system failure other than the powerplant.
+331,Pressure/environ sys malf/fail,SYSTEM_FAILURE,dictionary,As 330.
+332,Electrical system malf/failure,SYSTEM_FAILURE,dictionary,As 330.
+333,Flight control sys malf/fail,SYSTEM_FAILURE,dictionary,As 330.
+334,Flight instrument malf/fail,SYSTEM_FAILURE,dictionary,As 330.
+335,Nav system malfunction/failure,SYSTEM_FAILURE,dictionary,As 330.
+336,Comm system malf/failure,SYSTEM_FAILURE,dictionary,As 330.
+337,Aircraft structural failure,SYSTEM_FAILURE,dictionary,As 330.
+338,Part(s) separation from AC,SYSTEM_FAILURE,dictionary,As 330.
+340,Powerplant sys/comp malf/fail,POWER_LOSS,dictionary,Engine / powerplant.
+341,Loss of engine power (total),POWER_LOSS,dictionary,Engine / powerplant.
+342,Loss of engine power (partial),POWER_LOSS,dictionary,Engine / powerplant.
+343,Uncontained engine failure,POWER_LOSS,dictionary,Engine / powerplant.
+350,Security/criminal event,OTHER_UNKNOWN,dictionary,Rare.
+360,Turbulence encounter,WEATHER_VISIBILITY,dictionary,Weather.
+361,Aircraft wake turb encounter,WEATHER_VISIBILITY,dictionary,Air-mass event.
+362,Clear air turbulence encounter,WEATHER_VISIBILITY,dictionary,Weather.
+370,Landing area undershoot,GROUND_LANDING,dictionary,Landing event.
+380,Landing area overshoot,GROUND_LANDING,dictionary,Landing event.
+390,Windshear or thunderstorm,WEATHER_VISIBILITY,dictionary,Weather.
+400,Other weather encounter,WEATHER_VISIBILITY,dictionary,Weather.
+401,VFR encounter with IMC,WEATHER_VISIBILITY,dictionary,Inadvertent IMC: a known HEMS fatality factor.
+402,Loss of visual reference,WEATHER_VISIBILITY,dictionary,Visibility (incl. brownout/whiteout and night).
+410,Terrain avoidance alert,OTHER_UNKNOWN,dictionary,Rare.
+420,Collision avoidance alert,OTHER_UNKNOWN,dictionary,Rare.
+430,Stall warn/stick-shaker/pusher,OTHER_UNKNOWN,dictionary,Rare.
+440,Off-field or emergency landing,OTHER_UNKNOWN,dictionary,Response to a prior event.
+441,Ditching,OTHER_UNKNOWN,dictionary,Response to a prior event.
+450,Hazardous material leak/spill,OTHER_UNKNOWN,dictionary,Rare.
+460,Evacuation,OTHER_UNKNOWN,dictionary,Rare.
+470,Collision with terr/obj (non-CFIT),COLLISION_TERRAIN_OBJECT,dictionary,Collision.
+480,External load event (Rotorcraft),EXTERNAL_LOAD,dictionary,Helicopter-specific; kept on its own so the external-load segment can be read.
+490,Collision during takeoff/land,COLLISION_TERRAIN_OBJECT,dictionary,Collision with an object/terrain at takeoff or landing.
+500,Loss of lift,LOSS_OF_CONTROL,dictionary,Aerodynamic.
+510,Glider tow event,OTHER_UNKNOWN,dictionary,Not applicable to helicopters.
+600,Simulated/training event,OTHER_UNKNOWN,dictionary,Training context rather than an event type.
+850,Medical event,OTHER_UNKNOWN,data text,Pilot incapacitation; code not in the dictionary (meaning from occurrence_description).
+900,Miscellaneous/other,OTHER_UNKNOWN,dictionary,Unspecified.
+901,Birdstrike,OTHER_UNKNOWN,dictionary,Rare.
+990,Missing aircraft,OTHER_UNKNOWN,dictionary,Rare.

@@ -1,0 +1,50 @@
+phase_code,phase_name,phase_group,source,rationale
+100,Prior to Flight,GROUND,dictionary,Rotor not turning in flight; ground handling and preflight.
+150,Standing,GROUND,dictionary,On the ground.
+151,Standing-Engine(s) Not Oper,GROUND,dictionary,On the ground.
+152,Standing-Engine(s) Start-up,GROUND,dictionary,On the ground.
+153,Standing-Engine(s) Operating,GROUND,dictionary,"On the ground, rotors may be turning (ground resonance, dynamic rollover)."
+154,Standing-Engine(s) Shutdown,GROUND,dictionary,On the ground.
+200,Pushback/Towing,GROUND,dictionary,On the ground.
+201,Pushback/Tow-Engine Not Oper,GROUND,dictionary,On the ground.
+202,Pushback/Tow-Engine Start-up,GROUND,dictionary,On the ground.
+203,Pushback/Tow-Engine Oper,GROUND,dictionary,On the ground.
+204,Pushback/Tow-Engine Shutdown,GROUND,dictionary,On the ground.
+250,Taxi,GROUND,dictionary,"Taxi (ground or hover taxi): low energy, close to the surface."
+251,Taxi-to Runway,GROUND,dictionary,As 250.
+252,Taxi-into Takeoff Position,GROUND,dictionary,As 250.
+253,Taxi-from Runway,GROUND,dictionary,As 250.
+300,Takeoff,TAKEOFF_CLIMB,dictionary,Takeoff and initial climb are the same risk window (low height and speed).
+301,Takeoff-Rejected Takeoff,TAKEOFF_CLIMB,dictionary,As 300.
+350,Initial Climb,TAKEOFF_CLIMB,dictionary,As 300.
+400,Enroute,ENROUTE,dictionary,Cruise flight between points.
+401,Enroute-Climb to cruise,ENROUTE,dictionary,As 400.
+402,Enroute-Cruise,ENROUTE,dictionary,As 400.
+403,Enroute-Change of cruise level,ENROUTE,dictionary,As 400.
+404,Enroute-Descent,ENROUTE,dictionary,As 400.
+405,Enroute-Holding (IFR),ENROUTE,dictionary,As 400.
+450,Maneuvering,MANEUVERING,dictionary,"Mission flying at low height (work, survey, aerial application)."
+451,Maneuvering-Aerobatics,MANEUVERING,dictionary,As 450.
+452,Maneuvering-Low-alt flying,MANEUVERING,dictionary,As 450; the largest single phase for helicopters.
+453,Maneuvering-Hover,HOVER,dictionary,"Kept apart from maneuvering: hover is helicopter-specific (external load, LTE, settling with power)."
+500,Approach,APPROACH,dictionary,Approach to landing.
+501,Approach-IFR Initial Approach,APPROACH,dictionary,As 500.
+502,Approach-IFR Final Approach,APPROACH,dictionary,As 500.
+503,Approach-Circling (IFR),APPROACH,dictionary,As 500.
+504,Approach-IFR Missed Approach,APPROACH,dictionary,As 500.
+505,Approach-VFR Pattern Crosswind,APPROACH,dictionary,As 500.
+506,Approach-VFR Pattern Downwind,APPROACH,dictionary,As 500.
+507,Approach-VFR Pattern Base,APPROACH,dictionary,As 500.
+508,Approach-VFR Pattern Final,APPROACH,dictionary,As 500.
+509,Approach-VFR Go-Around,APPROACH,dictionary,As 500.
+550,Landing,LANDING,dictionary,Touchdown and landing roll.
+551,Landing-Flare/Touchdown,LANDING,dictionary,As 550.
+552,Landing-Landing Roll,LANDING,dictionary,As 550.
+553,Landing-aborted after touchdown,LANDING,data text,"Code not in the NTSB data dictionary; meaning read from occurrence_description in Events_Sequence."
+600,Emergency Descent,AUTOROTATION_EMERGENCY,dictionary,Emergency descent; grouped with autorotation (both are the response to an emergency).
+601,Autorotation,AUTOROTATION_EMERGENCY,data text,"Code not in the NTSB data dictionary; meaning read from occurrence_description. Includes practice autorotations (instruction), which matters for the instruction segment."
+650,Uncontrolled Descent,AUTOROTATION_EMERGENCY,dictionary,Few cases; grouped with emergency descent.
+700,Post-Impact,OTHER_UNKNOWN,dictionary,Rarely a defining phase.
+750,After Landing,GROUND,dictionary,On the ground after landing.
+800,Other,OTHER_UNKNOWN,dictionary,Unspecified.
+990,Unknown,OTHER_UNKNOWN,dictionary,Unknown.
