@@ -7,6 +7,8 @@ import pandas as pd
 import pytest
 
 from heli import credibility as cred
+from heli import hull_liability as hl
+from heli import rates
 from heli import severity as sv
 from heli import trend as tr
 
@@ -181,6 +183,101 @@ def test_freq_x_severity_point_and_seed():
     assert a == cred.mc_freq_x_severity(200, 40, 5e6, 1e5, 10_000, 5)
 
 
+# --------------------------------------------------------------------------- Phase 4b
+
+
+def _bs_example() -> pd.DataFrame:
+    """Hand-worked Buhlmann-Straub example (3 risks x 2 periods, unequal weights).
+
+    By hand: own means A = 2, B = 5, C = 2; weights 2, 4, 4 (w = 10); collective = 3.2.
+    EPV = (2 + 4 + 0) / 3 = 2. VHM = (21.6 - 2 * 2) / (10 - 36 / 10) = 17.6 / 6.4 = 2.75.
+    k = 2 / 2.75 = 8/11; Z_A = 2 / (2 + 8/11) = 11/15, Z_B = Z_C = 11/13;
+    credibility estimate A = 11/15 * 2 + 4/15 * 3.2 = 2.32.
+    """
+    return pd.DataFrame(
+        {
+            "risk": list("AABBCC"),
+            "x": [1.0, 3.0, 4.0, 6.0, 2.0, 2.0],
+            "w": [1.0, 1.0, 2.0, 2.0, 1.0, 3.0],
+        }
+    )
+
+
+def test_buhlmann_straub_hand_worked_example():
+    s, t = cred.buhlmann_straub(_bs_example(), "risk", "x", "w")
+    t = t.set_index("risk")
+    assert s["epv"] == pytest.approx(2.0)
+    assert s["vhm"] == pytest.approx(2.75)
+    assert s["k"] == pytest.approx(8 / 11)
+    assert s["collective_mean"] == pytest.approx(3.2)
+    assert t.loc["A", "z"] == pytest.approx(11 / 15)
+    assert t.loc["B", "z"] == pytest.approx(11 / 13)
+    assert t.loc["A", "credibility_estimate"] == pytest.approx(2.32)
+    assert t.loc["B", "credibility_estimate"] == pytest.approx(11 / 13 * 5 + 2 / 13 * 3.2)
+
+
+def test_buhlmann_straub_balanced_matches_textbook_buhlmann():
+    """Equal weights reduce to the classical Buhlmann formulas:
+    EPV = mean of within-risk sample variances, VHM = sample variance of means - EPV / n."""
+    rng = np.random.default_rng(3)
+    r, n = 6, 5
+    x = rng.normal(rng.normal(10, 2, size=r)[:, None], 1.5, size=(r, n))
+    d = pd.DataFrame({"risk": np.repeat(np.arange(r), n), "x": x.ravel(), "w": np.ones(r * n)})
+    s, t = cred.buhlmann_straub(d, "risk", "x", "w")
+    epv = x.var(axis=1, ddof=1).mean()
+    vhm = x.mean(axis=1).var(ddof=1) - epv / n
+    assert s["epv"] == pytest.approx(epv)
+    assert s["vhm"] == pytest.approx(vhm)
+    assert t["z"].to_numpy() == pytest.approx(n / (n + epv / vhm))
+
+
+def test_buhlmann_straub_negative_vhm_gives_zero_credibility():
+    # identical risk means, noise only -> estimated VHM < 0 -> Z = 0, estimate = collective
+    d = pd.DataFrame({"risk": list("AABB"), "x": [1.0, 3.0, 3.0, 1.0], "w": [1.0, 1.0, 1.0, 1.0]})
+    s, t = cred.buhlmann_straub(d, "risk", "x", "w")
+    assert s["vhm_negative"] and s["vhm"] < 0
+    assert (t["z"] == 0).all()
+    assert (t["credibility_estimate"] == s["collective_mean"]).all()
+
+
+def test_hull_loss_rate_on_toy_data():
+    # 10 destroyed in 2,000,000 hours = 0.5 per 100k; no survey error -> MC ~ Garwood
+    rate, lo, hi, mc_lo, mc_hi = hl.hull_loss_rate(10, 2e6, 0.0, 20_000, 11)
+    assert rate == pytest.approx(0.5)
+    g_lo, g_hi = rates.garwood_ci(10)
+    assert lo == pytest.approx(float(g_lo) / 2e6 * 1e5)
+    assert hi == pytest.approx(float(g_hi) / 2e6 * 1e5)
+    assert mc_lo == pytest.approx(lo, rel=0.03)
+    assert mc_hi == pytest.approx(hi, rel=0.03)
+    # survey error only widens the interval
+    _, _, _, w_lo, w_hi = hl.hull_loss_rate(10, 2e6, 2e5, 20_000, 11)
+    assert w_lo < mc_lo and w_hi > mc_hi
+
+
+def test_people_interval_one_per_accident_equals_garwood():
+    # every accident has exactly 1 person: bootstrap mean is always 1 -> Garwood again
+    lo, hi = hl.mc_people_rate_interval(np.ones(40), 1e6, 0.0, 20_000, 5)
+    g_lo, g_hi = rates.garwood_ci(40)
+    assert lo == pytest.approx(float(g_lo) / 1e6 * 1e5, rel=0.02)
+    assert hi == pytest.approx(float(g_hi) / 1e6 * 1e5, rel=0.02)
+
+
+def test_people_interval_wider_than_naive_when_clustered():
+    # 40 accidents, 30 with nobody hurt and 10 with 4 people each = 40 people
+    x = np.array([0] * 30 + [4] * 10)
+    lo, hi = hl.mc_people_rate_interval(x, 1e6, 0.0, 10_000, 5)
+    n_lo, n_hi = hl.naive_people_interval(int(x.sum()), 1e6)
+    assert lo < 4.0 < hi  # point rate = 40 / 1e6 * 1e5 = 4
+    assert hi - lo > 1.5 * (n_hi - n_lo)
+
+
+def test_people_interval_reproducible_with_seed():
+    x = np.array([0, 0, 1, 2, 5, 0, 1])
+    a = hl.mc_people_rate_interval(x, 3e5, 2e4, 10_000, 42)
+    assert a == hl.mc_people_rate_interval(x, 3e5, 2e4, 10_000, 42)
+    assert a != hl.mc_people_rate_interval(x, 3e5, 2e4, 10_000, 43)
+
+
 # --------------------------------------------------------------------------- database
 
 
@@ -238,3 +335,16 @@ def test_2011_forecast_hours_are_flagged(engine):
     assert r.rotorcraft_hours == 3_331_000
     assert pd.isna(r.rotorcraft_se_hours)  # a forecast has no survey standard error
     assert not r.is_survey_year
+
+
+def test_hull_liability_view_matches_phase3_rates(engine):
+    d = pd.read_sql("SELECT * FROM mart.v_hull_liability_by_mission", engine)
+    assert len(d) == 10
+    assert (d["accidents"] == d["rate_view_accidents"]).all()
+    n = pd.read_sql(
+        "SELECT COUNT(*) AS n FROM mart.fact_accident WHERE in_rate_scope AND year <> 2011",
+        engine,
+    ).iloc[0]["n"]
+    assert d["accidents"].sum() == n
+    assert (d["destroyed"] <= d["accidents"]).all()
+    assert (d["fatalities"] <= d["fatal_or_serious"]).all()
