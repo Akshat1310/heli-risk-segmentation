@@ -22,6 +22,7 @@ still pulled toward the average. The report shows the effect of this choice.
 from __future__ import annotations
 
 import numpy as np
+import pandas as pd
 from scipy import stats
 
 from heli.rates import PER, draw_hours
@@ -85,3 +86,75 @@ def mc_freq_x_severity(
     sev = rng.beta(n_fatal + 0.5, n_acc - n_fatal + 0.5, size=n_draws)
     prod = rate * sev * PER
     return n_fatal / hours * PER, float(np.quantile(prod, 0.025)), float(np.quantile(prod, 0.975))
+
+
+# --------------------------------------------------------------------------------------
+# Buhlmann-Straub credibility (Phase 4b, D-018)
+# --------------------------------------------------------------------------------------
+# Limited fluctuation asks "is this segment big enough?". Buhlmann-Straub asks a second
+# question as well: "how different are the segments really, compared with the noise inside
+# each one?". It splits the year-to-year variation of the rates into two parts:
+#
+#   EPV  (expected process variance)   = how much a segment's yearly rate jumps around its
+#                                         own long-run mean (noise; per unit of exposure)
+#   VHM  (variance of hypothetical means) = how much the segments' true means differ
+#
+# and gives each segment the weight Z_i = w_i / (w_i + k), k = EPV / VHM, where w_i is its
+# exposure (hours). Segments that differ a lot (large VHM) or are large (big w_i) get Z
+# near 1. Unbiased estimators (Klugman, Panjer & Willmot, "Loss Models", Buhlmann-Straub
+# nonparametric estimation), with X_ij = rate of segment i in year j and weight w_ij:
+#
+#   Xbar_i = sum_j w_ij X_ij / w_i                     (= the segment's own pooled rate)
+#   Xbar   = sum_i w_i Xbar_i / w                      (hours-weighted collective mean)
+#   EPV    = sum_i sum_j w_ij (X_ij - Xbar_i)^2 / sum_i (n_i - 1)
+#   VHM    = [sum_i w_i (Xbar_i - Xbar)^2 - EPV (r - 1)] / [w - sum_i w_i^2 / w]
+#
+# r = number of segments, n_i = years of segment i. VHM can come out negative (the segments
+# differ less than the noise suggests); then no segment gets any credibility: Z = 0.
+
+
+def buhlmann_straub(
+    df: pd.DataFrame, group: str, value: str, weight: str
+) -> tuple[dict, pd.DataFrame]:
+    """Nonparametric Buhlmann-Straub estimates.
+
+    df: one row per segment x period with the observed `value` (a rate) and its `weight`
+    (exposure). Returns (summary dict with epv, vhm, k, collective_mean, vhm_negative,
+    and a per-segment table: weight, periods, own_mean, z, credibility_estimate).
+    """
+    d = df[[group, value, weight]].copy()
+    d = d[d[weight] > 0]
+    w_i = d.groupby(group)[weight].sum()
+    n_i = d.groupby(group)[weight].size()
+    own = (d[value] * d[weight]).groupby(d[group]).sum() / w_i
+    w = w_i.sum()
+    collective = float((w_i * own).sum() / w)
+    r = len(w_i)
+    if r < 2 or (n_i - 1).sum() <= 0:
+        raise ValueError("Buhlmann-Straub needs >= 2 segments and >= 2 periods in one")
+
+    dev = d[value] - d[group].map(own)
+    epv = float((d[weight] * dev**2).sum() / (n_i - 1).sum())
+    vhm = float(((w_i * (own - collective) ** 2).sum() - epv * (r - 1)) / (w - (w_i**2).sum() / w))
+    negative = vhm <= 0
+    k = np.inf if negative else epv / vhm
+    z = pd.Series(0.0, index=w_i.index) if negative else w_i / (w_i + k)
+    table = pd.DataFrame(
+        {
+            "weight": w_i,
+            "periods": n_i,
+            "own_mean": own,
+            "z": z,
+            "credibility_estimate": z * own + (1 - z) * collective,
+        }
+    ).rename_axis(group)
+    summary = {
+        "epv": epv,
+        "vhm": vhm,
+        "k": float(k),
+        "collective_mean": collective,
+        "vhm_negative": bool(negative),
+        "segments": r,
+        "periods": int(n_i.sum()),
+    }
+    return summary, table.reset_index()
