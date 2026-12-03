@@ -6,6 +6,35 @@ reversed, add a new entry; do not edit the old one.
 
 ---
 
+## D-019: Night and IMC are severity factors only; no frequency rate (2026-12-04)
+
+**Question.** Can the calculator price night or IMC flying as an accident *frequency*
+(accidents per 100k hours flown at night / in IMC), not only as a severity factor?
+
+**What we checked.** FAA GA and Part 135 Activity Survey CY2024, Chapter IV, Table 4.1
+(saved by hand as `data/raw/faa/cy2024_ch4.xlsx`; not part of the pipeline). It splits
+rotorcraft hours only by **flight plan**: IFR 58,386 h (2.0%, all turbine), VFR 747,109 h,
+no plan 2,084,382 h (total 2,889,877 h, the same as Chapter III). There is no day/night
+and no VMC/IMC split. The sheet notes that the flight-plan questions changed in 2016.
+
+**Decision.** No rate by flight plan, night or IMC is built. Night and IMC stay in the
+severity model (Q3) only, and this is stated as a limitation in the memo and README.
+
+**Why.**
+1. Too few events: NTSB has 6 IFR-plan helicopter accidents in 2016-2024 (4 fatal) in our
+   rate scope, far below the 30-accident segment rule.
+2. A flight plan is not the weather: VFR flights that enter cloud, the main risk, would be
+   counted as VFR exposure.
+3. Categories do not match: NTSB's second-largest filed-plan code is CVFR (company VFR,
+   184 accidents), which has no FAA survey counterpart; 19 accidents have no plan recorded.
+4. Only 2016 onward would be usable, and each year needs its own Chapter IV table.
+
+**Cost.** An underwriter can learn that night/IMC accidents are much more often fatal
+(IMC OR 7.8, night OR 2.1, `docs/severity_results.md`), but not how much more often
+night/IMC flying leads to an accident. Public data do not publish that exposure.
+
+---
+
 ## D-017 and D-018: Phase 4b decisions (2026-12-04)
 
 Both additions were approved by the owner before Phase 5. Numbers are from
