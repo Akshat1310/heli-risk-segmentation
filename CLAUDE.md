@@ -1,6 +1,6 @@
 # CLAUDE.md — U.S. Helicopter Operations Risk Segmentation
 
-> **Session start:** read `docs/PROGRESS.md` first: it holds the current phase, what is waiting on whom, and decisions already made. Update it at the end of each work session.
+> **Session start:** read `docs/PROGRESS.md` first: it holds the current phase, what is waiting on whom, and decisions already made. Update it at the end of each work session. Every judgement call that changes a number is recorded, with its reason, in `docs/decisions.md`.
 
 You are helping me build my flagship Data Analyst portfolio project. Read this whole file before doing anything. It is the single source of truth for scope, standards and how we work together. If anything here conflicts with what you think is best, tell me and ask — do not silently change scope.
 
