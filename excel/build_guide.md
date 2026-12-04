@@ -7,9 +7,13 @@ python -m heli export-excel
 ```
 
 from one SQL view, `mart.v_mission_rate_card`. It already works: type hours, read the
-answer. Two features can only be created by hand in **desktop** Excel (Microsoft 365 or
+answer. Two features can only be created in **desktop** Excel (Microsoft 365 or
 Excel 2021+): a two-way **Data Table** and **Goal Seek**. Excel for the web can open the
-file and use it, but cannot create those two. Parts 2 and 3 are for you to do.
+file and use it, but cannot create those two.
+
+**Status:** the committed file already holds the Data Table (with a heat map) on
+`WhatIf`, and Goal Seek has been checked against the algebra (WhatIf!B28). Parts 2 and 3
+describe how they are made, for practice or to redo the Data Table after a rate change.
 
 Time needed: about 40 minutes.
 
@@ -125,11 +129,11 @@ Why the check cell exists: Goal Seek is a numerical search. When the model is th
 the answer has a formula, (target - fatal accidents from the other missions) / air-medical
 fatal rate x 100,000, so B28 proves Goal Seek did what you think.
 
-## Part 4. Save and commit
+## Part 4. Save and commit (only if you redo Parts 2-3)
 
 1. **File > Save** (keep the `.xlsx` format; Excel may ask about compatibility: keep it).
-2. In GitHub Desktop, commit `excel/underwriting_calculator.xlsx` with the message
-   `feat: Data Table and Goal Seek in the underwriting calculator`.
+2. In GitHub Desktop, commit `excel/underwriting_calculator.xlsx`.
+   To practise without touching the committed file, work on a copy instead.
 
 ## When the rates change later
 
