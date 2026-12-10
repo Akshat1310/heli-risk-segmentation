@@ -49,6 +49,10 @@ Generated from the database catalog on 2026-12-04 by `python -m heli checks`. De
 | mart | v_glm_cells | view | Year x mission x engine cells (accidents, hours) for the rate GLM; rules in decision D-009. |
 | mart | v_hull_liability_accidents | view | Rate-scope helicopter accidents (2008-2024 excl. 2011): destroyed flag and people onboard. |
 | mart | v_hull_liability_by_mission | view | Hull-loss and people (fatal, fatal + serious) counts and rates per 100k hours by mission. |
+| mart | v_mission_rate_card | view | One row per mission: own rates per 100k h with 95% MC intervals (accidents, fatal, hull loss, fatalities), P(fatal), classical Z and credibility benchmark, data flag (D-016/D-020). |
+| mart | v_pbi_dim_year | view | Power BI year dimension: 2008-2024; in_mission_rate_years is FALSE for 2011 (no FAA split). |
+| mart | v_pbi_fact_accident | view | Power BI accident fact: rate-scope helicopter accidents 2008-2024 with keys, flags, excerpt. |
+| mart | v_pbi_fact_exposure | view | Power BI exposure fact: FAA survey hours by year x mission x engine, 2008-2024 excl. 2011. |
 | mart | v_prelim_counts | view | PRELIMINARY 2025+ helicopter accident counts by year and mission; never used in rates. |
 | mart | v_rates_annual | view | All-mission accidents and rates by year 2008-2024, with and without public-use hours. |
 | mart | v_rates_by_mission_window | view | Pooled mission rates per fixed 5-year window and for the full period (2011 excluded). |
@@ -56,6 +60,7 @@ Generated from the database catalog on 2026-12-04 by `python -m heli checks`. De
 | mart | v_severity | view | P(fatal | accident) by mission 2008-2024 (incl. experimental) with severity and frequency ranks. |
 | mart | v_severity_model | view | Severity-model data: one row per helicopter accident 2008-2024 (incl. experimental), collapsed phases, log pilot hours. Rules in decisions.md D-012. |
 | mart | v_trend_annual | view | All-mission accidents and FAA rotorcraft hours by year 2005-2024 for the Q4 trend; 2011 hours are a forecast estimate (is_survey_year = FALSE). |
+| mart | v_validation_ushst | view | Validation card: our helicopter accident counts/rates vs USHST published 2017 and 2018. |
 
 ## clean.faa_hours
 
@@ -768,6 +773,93 @@ Generated from the database catalog on 2026-12-04 by `python -m heli checks`. De
 | fatalities_per_100k | double precision |  |
 | fatal_or_serious_per_100k | double precision |  |
 
+## mart.v_mission_rate_card
+
+| column | type | description |
+|---|---|---|
+| sort_order | bigint |  |
+| mission_key | text |  |
+| mission_name | text |  |
+| period | text |  |
+| accidents | bigint |  |
+| fatal_accidents | bigint |  |
+| destroyed | bigint |  |
+| fatalities | bigint |  |
+| hours | double precision |  |
+| hours_se_pct | double precision |  |
+| accident_rate | double precision |  |
+| accident_lower | double precision |  |
+| accident_upper | double precision |  |
+| accident_garwood_lower | double precision |  |
+| accident_garwood_upper | double precision |  |
+| fatal_rate | double precision |  |
+| fatal_lower | double precision |  |
+| fatal_upper | double precision |  |
+| hull_loss_rate | double precision |  |
+| hull_loss_lower | double precision |  |
+| hull_loss_upper | double precision |  |
+| fatalities_rate | double precision |  |
+| fatalities_lower | double precision |  |
+| fatalities_upper | double precision |  |
+| share_fatal | double precision |  |
+| share_fatal_lower | double precision |  |
+| share_fatal_upper | double precision |  |
+| z_classical_accidents | double precision |  |
+| z_classical_fatal | double precision |  |
+| benchmark_accident_rate | double precision |  |
+| benchmark_fatal_rate | double precision |  |
+| data_flag | text |  |
+| portfolio_accident_rate | double precision |  |
+| portfolio_fatal_rate | double precision |  |
+| accident_rate_vs_portfolio | double precision |  |
+| accident_rate_rank | bigint |  |
+| fatal_rate_rank | bigint |  |
+
+## mart.v_pbi_dim_year
+
+| column | type | description |
+|---|---|---|
+| year | integer |  |
+| window_5yr | text |  |
+| in_mission_rate_years | boolean |  |
+| is_post_ushst_2016 | boolean |  |
+| year_label | text |  |
+
+## mart.v_pbi_fact_accident
+
+| column | type | description |
+|---|---|---|
+| ev_id | text |  |
+| aircraft_key | integer |  |
+| ntsb_no | text |  |
+| ev_date | date |  |
+| year | integer |  |
+| mission_key | text |  |
+| engine_type_key | text |  |
+| phase_key | text |  |
+| defining_event_key | text |  |
+| condition_key | text |  |
+| is_fatal | boolean |  |
+| is_serious | boolean |  |
+| is_destroyed | boolean |  |
+| fatalities_onboard | bigint |  |
+| serious_injuries_onboard | bigint |  |
+| counts_in_mission_rate | boolean |  |
+| acft_make | text |  |
+| acft_model | text |  |
+| probable_cause_excerpt | text |  |
+
+## mart.v_pbi_fact_exposure
+
+| column | type | description |
+|---|---|---|
+| year | integer |  |
+| mission_key | text |  |
+| engine_type_key | text |  |
+| hours | double precision |  |
+| var_hours | double precision |  |
+| includes_derived_cells | boolean |  |
+
 ## mart.v_prelim_counts
 
 | column | type | description |
@@ -887,3 +979,16 @@ Generated from the database catalog on 2026-12-04 by `python -m heli checks`. De
 | years_after_2016 | integer |  |
 | accident_rate_per_100k | double precision |  |
 | fatal_rate_per_100k | double precision |  |
+
+## mart.v_validation_ushst
+
+| column | type | description |
+|---|---|---|
+| year | integer |  |
+| ushst_accidents | integer |  |
+| our_accidents | bigint |  |
+| accidents_gap_pct | numeric |  |
+| ushst_accident_rate | numeric |  |
+| our_accident_rate | double precision |  |
+| faa_survey_hours | double precision |  |
+| hours_implied_by_ushst | numeric |  |
