@@ -9,6 +9,8 @@ repos:
       - id: check-yaml
       - id: check-toml
       - id: end-of-file-fixer
+        # Power BI Desktop rewrites these files without a final newline on every save
+        exclude: ^powerbi/heli_risk\.(Report|SemanticModel)/|^powerbi/heli_risk\.pbip$
       - id: trailing-whitespace
       - id: detect-private-key
 

@@ -1,0 +1,70 @@
+table fact_exposure
+	lineageTag: dfcb2e2f-6958-4ae0-a41c-7ed75304e400
+
+	column year
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: b5ebc7c4-e399-4d16-8411-baeb06086625
+		summarizeBy: none
+		sourceColumn: year
+
+		annotation SummarizationSetBy = Automatic
+
+	column mission_key
+		dataType: string
+		isHidden
+		lineageTag: f72c1d05-82cf-4aa0-b673-94e9873e97c2
+		summarizeBy: none
+		sourceColumn: mission_key
+
+		annotation SummarizationSetBy = Automatic
+
+	column engine_type_key
+		dataType: string
+		isHidden
+		lineageTag: 9489d14c-334f-4ef6-89aa-6794ba6b8e77
+		summarizeBy: none
+		sourceColumn: engine_type_key
+
+		annotation SummarizationSetBy = Automatic
+
+	column hours
+		dataType: double
+		lineageTag: 07932447-8149-4610-8a83-99a65c2ed70f
+		summarizeBy: sum
+		sourceColumn: hours
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column var_hours
+		dataType: double
+		lineageTag: 70ba441d-9b0a-4850-b6c3-562e1d85cdba
+		summarizeBy: sum
+		sourceColumn: var_hours
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column includes_derived_cells
+		dataType: boolean
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		lineageTag: 3a33943a-8ddb-4662-90d0-ca4403e3df73
+		summarizeBy: none
+		sourceColumn: includes_derived_cells
+
+		annotation SummarizationSetBy = Automatic
+
+	partition 'mart v_pbi_fact_exposure' = m
+		mode: import
+		source =
+				let
+				    Source = PostgreSQL.Database("localhost", "heli_risk"),
+				    mart_v_pbi_fact_exposure = Source{[Schema="mart",Item="v_pbi_fact_exposure"]}[Data]
+				in
+				    mart_v_pbi_fact_exposure
+
+	annotation PBI_ResultType = Table

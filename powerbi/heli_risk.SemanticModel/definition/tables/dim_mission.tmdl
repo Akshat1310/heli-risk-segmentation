@@ -1,0 +1,47 @@
+table dim_mission
+	lineageTag: 8ee2b0fc-06fc-4571-84a5-9403cf21f07f
+
+	column mission_key
+		dataType: string
+		lineageTag: a41dea22-c6d0-44f6-9511-55935b2187b4
+		summarizeBy: none
+		sourceColumn: mission_key
+
+		annotation SummarizationSetBy = Automatic
+
+	column mission_name
+		dataType: string
+		lineageTag: 685acbaa-81d7-49ec-a10e-01268c2be630
+		summarizeBy: none
+		sourceColumn: mission_name
+		sortByColumn: sort_order
+
+		annotation SummarizationSetBy = Automatic
+
+	column faa_use_categories
+		dataType: string
+		lineageTag: 307ff443-79ed-4021-9f7e-d730d70583aa
+		summarizeBy: none
+		sourceColumn: faa_use_categories
+
+		annotation SummarizationSetBy = Automatic
+
+	column sort_order
+		dataType: int64
+		formatString: 0
+		lineageTag: 67f2741a-b6a9-41ff-85ed-fe265afff15a
+		summarizeBy: sum
+		sourceColumn: sort_order
+
+		annotation SummarizationSetBy = Automatic
+
+	partition 'mart dim_mission' = m
+		mode: import
+		source =
+				let
+				    Source = PostgreSQL.Database("localhost", "heli_risk"),
+				    mart_dim_mission = Source{[Schema="mart",Item="dim_mission"]}[Data]
+				in
+				    mart_dim_mission
+
+	annotation PBI_ResultType = Table

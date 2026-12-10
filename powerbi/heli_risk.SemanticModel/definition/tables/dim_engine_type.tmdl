@@ -1,0 +1,37 @@
+table dim_engine_type
+	lineageTag: a46ec73e-e92b-41d8-9573-90eb03f6ff18
+
+	column engine_type_key
+		dataType: string
+		lineageTag: ffc88f07-40d3-4254-a2fd-cf81c1c3e04b
+		summarizeBy: none
+		sourceColumn: engine_type_key
+
+		annotation SummarizationSetBy = Automatic
+
+	column engine_type_name
+		dataType: string
+		lineageTag: 48fe3ddf-2140-4c59-9a2f-51a494521fa6
+		summarizeBy: none
+		sourceColumn: engine_type_name
+
+		annotation SummarizationSetBy = Automatic
+
+	column note
+		dataType: string
+		lineageTag: aec8bab4-fbad-441b-af7d-848e0f122693
+		summarizeBy: none
+		sourceColumn: note
+
+		annotation SummarizationSetBy = Automatic
+
+	partition 'mart dim_engine_type' = m
+		mode: import
+		source =
+				let
+				    Source = PostgreSQL.Database("localhost", "heli_risk"),
+				    mart_dim_engine_type = Source{[Schema="mart",Item="dim_engine_type"]}[Data]
+				in
+				    mart_dim_engine_type
+
+	annotation PBI_ResultType = Table

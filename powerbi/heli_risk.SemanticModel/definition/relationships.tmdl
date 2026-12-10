@@ -1,0 +1,46 @@
+relationship 111cab4e-089c-42b0-8b09-e2cde5541746
+	joinOnDateBehavior: datePartOnly
+	fromColumn: fact_accident.ev_date
+	toColumn: LocalDateTable_211ab5bd-e53b-4b20-b4ad-59ab95e7f5e5.Date
+
+relationship AutoDetected_9b49598a-7e25-4de1-bf85-27c9932a700a
+	fromColumn: fact_accident.year
+	toColumn: dim_year.year
+
+relationship AutoDetected_8fadbb2b-db56-4d3c-8a6f-da0ee20af64b
+	fromColumn: fact_exposure.year
+	toColumn: dim_year.year
+
+relationship AutoDetected_24f02834-8e77-4d4d-bf8b-f110256feeb5
+	fromColumn: fact_accident.mission_key
+	toColumn: dim_mission.mission_key
+
+relationship AutoDetected_72b9fd44-f782-4e79-a2b6-0a852084abb0
+	fromColumn: fact_exposure.mission_key
+	toColumn: dim_mission.mission_key
+
+relationship AutoDetected_b5c29bc7-05e1-4794-94c7-64db24cd950c
+	crossFilteringBehavior: bothDirections
+	fromCardinality: one
+	fromColumn: rate_card.mission_key
+	toColumn: dim_mission.mission_key
+
+relationship AutoDetected_a7a2d2fe-bb85-4277-a9c9-5a5a0a957268
+	fromColumn: fact_accident.engine_type_key
+	toColumn: dim_engine_type.engine_type_key
+
+relationship AutoDetected_b2d46baa-3c61-4118-90f5-5a789a788d70
+	fromColumn: fact_exposure.engine_type_key
+	toColumn: dim_engine_type.engine_type_key
+
+relationship AutoDetected_55b0cb30-7cf1-4a7c-9dfc-a87ca3c5b068
+	fromColumn: fact_accident.phase_key
+	toColumn: dim_phase.phase_key
+
+relationship AutoDetected_6b44d223-8e90-4b14-8b6f-a340624c426f
+	fromColumn: fact_accident.defining_event_key
+	toColumn: dim_defining_event.defining_event_key
+
+relationship AutoDetected_b349f377-03e5-4fb9-8fbf-8d54628362e6
+	fromColumn: fact_accident.condition_key
+	toColumn: dim_condition.condition_key

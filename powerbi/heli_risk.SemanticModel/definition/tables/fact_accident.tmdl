@@ -1,0 +1,187 @@
+table fact_accident
+	lineageTag: d7219e06-8150-4ad6-afad-362f8d970502
+
+	column ev_id
+		dataType: string
+		lineageTag: abd35c95-bf72-4f32-a6d1-8761f894eb01
+		summarizeBy: none
+		sourceColumn: ev_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column aircraft_key
+		dataType: int64
+		formatString: 0
+		lineageTag: 843d9a7d-27b4-4bf1-8068-807b8c9d0299
+		summarizeBy: sum
+		sourceColumn: aircraft_key
+
+		annotation SummarizationSetBy = Automatic
+
+	column ntsb_no
+		dataType: string
+		lineageTag: 56d7a0eb-3d30-4c03-bd16-5689bf8b2f31
+		summarizeBy: none
+		sourceColumn: ntsb_no
+
+		annotation SummarizationSetBy = Automatic
+
+	column ev_date
+		dataType: dateTime
+		formatString: yyyy-mm-dd
+		lineageTag: fcdf1dea-49c6-44be-a3ee-574bc4b92dba
+		summarizeBy: none
+		sourceColumn: ev_date
+
+		variation Variation
+			isDefault
+			relationship: 111cab4e-089c-42b0-8b09-e2cde5541746
+			defaultHierarchy: LocalDateTable_211ab5bd-e53b-4b20-b4ad-59ab95e7f5e5.'Date Hierarchy'
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column year
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 52df191d-ffd5-47f5-ac11-80d2c767c47e
+		summarizeBy: none
+		sourceColumn: year
+
+		annotation SummarizationSetBy = Automatic
+
+	column mission_key
+		dataType: string
+		isHidden
+		lineageTag: ffa5b24d-ade0-4af1-83d0-715b90455881
+		summarizeBy: none
+		sourceColumn: mission_key
+
+		annotation SummarizationSetBy = Automatic
+
+	column engine_type_key
+		dataType: string
+		isHidden
+		lineageTag: dd76f6e6-9ee1-4d8c-a415-6301639c6d53
+		summarizeBy: none
+		sourceColumn: engine_type_key
+
+		annotation SummarizationSetBy = Automatic
+
+	column phase_key
+		dataType: string
+		isHidden
+		lineageTag: 003ff752-43c0-4047-9833-5c92496f3780
+		summarizeBy: none
+		sourceColumn: phase_key
+
+		annotation SummarizationSetBy = Automatic
+
+	column defining_event_key
+		dataType: string
+		isHidden
+		lineageTag: 338c6507-1abb-422a-b064-208c2ea9762a
+		summarizeBy: none
+		sourceColumn: defining_event_key
+
+		annotation SummarizationSetBy = Automatic
+
+	column condition_key
+		dataType: string
+		isHidden
+		lineageTag: 0893ce0b-f1fd-4525-ac55-7b7203221816
+		summarizeBy: none
+		sourceColumn: condition_key
+
+		annotation SummarizationSetBy = Automatic
+
+	column is_fatal
+		dataType: boolean
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		lineageTag: 7f868083-e52b-4797-a197-ddaf4db6139d
+		summarizeBy: none
+		sourceColumn: is_fatal
+
+		annotation SummarizationSetBy = Automatic
+
+	column is_serious
+		dataType: boolean
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		lineageTag: 8a5e63f5-bc02-408c-ad35-f0237c53076b
+		summarizeBy: none
+		sourceColumn: is_serious
+
+		annotation SummarizationSetBy = Automatic
+
+	column is_destroyed
+		dataType: boolean
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		lineageTag: 6976989d-485c-4299-bcf0-977c69841751
+		summarizeBy: none
+		sourceColumn: is_destroyed
+
+		annotation SummarizationSetBy = Automatic
+
+	column fatalities_onboard
+		dataType: int64
+		formatString: 0
+		lineageTag: c0f15b38-e9e8-4108-a7b5-812a9594523a
+		summarizeBy: sum
+		sourceColumn: fatalities_onboard
+
+		annotation SummarizationSetBy = Automatic
+
+	column serious_injuries_onboard
+		dataType: int64
+		formatString: 0
+		lineageTag: a9dd5264-aac8-458e-b68d-f35a09e46293
+		summarizeBy: sum
+		sourceColumn: serious_injuries_onboard
+
+		annotation SummarizationSetBy = Automatic
+
+	column counts_in_mission_rate
+		dataType: boolean
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		lineageTag: c8513dee-7eac-4fd1-83da-b52d0b722224
+		summarizeBy: none
+		sourceColumn: counts_in_mission_rate
+
+		annotation SummarizationSetBy = Automatic
+
+	column acft_make
+		dataType: string
+		lineageTag: 3a65ff6c-2bc0-4a81-9d40-e58fff749a98
+		summarizeBy: none
+		sourceColumn: acft_make
+
+		annotation SummarizationSetBy = Automatic
+
+	column acft_model
+		dataType: string
+		lineageTag: b8090ea6-6ac1-4cb6-b08f-8fdd256bb1b0
+		summarizeBy: none
+		sourceColumn: acft_model
+
+		annotation SummarizationSetBy = Automatic
+
+	column probable_cause_excerpt
+		dataType: string
+		lineageTag: d8d7777d-e9c6-4630-b2c6-3d2b8f3ddf1e
+		summarizeBy: none
+		sourceColumn: probable_cause_excerpt
+
+		annotation SummarizationSetBy = Automatic
+
+	partition 'mart v_pbi_fact_accident' = m
+		mode: import
+		source =
+				let
+				    Source = PostgreSQL.Database("localhost", "heli_risk"),
+				    mart_v_pbi_fact_accident = Source{[Schema="mart",Item="v_pbi_fact_accident"]}[Data]
+				in
+				    mart_v_pbi_fact_accident
+
+	annotation PBI_ResultType = Table

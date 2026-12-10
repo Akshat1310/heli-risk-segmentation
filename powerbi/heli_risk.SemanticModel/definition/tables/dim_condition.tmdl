@@ -1,0 +1,46 @@
+table dim_condition
+	lineageTag: f88c17e9-40bb-4f6e-8598-ec132e60f519
+
+	column condition_key
+		dataType: string
+		lineageTag: a44307cb-c4f2-498f-9b9b-b218171b120a
+		summarizeBy: none
+		sourceColumn: condition_key
+
+		annotation SummarizationSetBy = Automatic
+
+	column light_group
+		dataType: string
+		lineageTag: 9de23310-12a6-4093-b8b6-2d9259deb336
+		summarizeBy: none
+		sourceColumn: light_group
+
+		annotation SummarizationSetBy = Automatic
+
+	column weather
+		dataType: string
+		lineageTag: 4f8af61a-a4f4-495c-ac7f-9495b989cfdc
+		summarizeBy: none
+		sourceColumn: weather
+
+		annotation SummarizationSetBy = Automatic
+
+	column sort_order
+		dataType: int64
+		formatString: 0
+		lineageTag: 55510475-87ea-4e24-8fde-3ba3417e7251
+		summarizeBy: none
+		sourceColumn: sort_order
+
+		annotation SummarizationSetBy = Automatic
+
+	partition 'mart dim_condition' = m
+		mode: import
+		source =
+				let
+				    Source = PostgreSQL.Database("localhost", "heli_risk"),
+				    mart_dim_condition = Source{[Schema="mart",Item="dim_condition"]}[Data]
+				in
+				    mart_dim_condition
+
+	annotation PBI_ResultType = Table

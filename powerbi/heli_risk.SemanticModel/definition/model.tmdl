@@ -1,0 +1,30 @@
+model Model
+	culture: en-US
+	defaultPowerBIDataSourceVersion: powerBI_V3
+	sourceQueryCulture: en-IN
+	valueFilterBehavior: independent
+	dataAccessOptions
+		legacyRedirects
+		returnErrorValuesAsNull
+
+annotation __PBI_TimeIntelligenceEnabled = 1
+
+annotation PBI_QueryOrder = ["mart v_pbi_fact_accident","mart v_pbi_fact_exposure","mart v_pbi_dim_year","mart dim_mission","mart dim_engine_type","mart dim_phase","mart dim_defining_event","mart dim_condition","mart v_mission_rate_card","mart v_validation_ushst"]
+
+annotation PBI_ProTooling = ["MCP-PBIModeling","DevMode"]
+
+ref table fact_accident
+ref table DateTableTemplate_5afcf0ac-fb19-4b7b-825e-8a626cc6ede5
+ref table LocalDateTable_211ab5bd-e53b-4b20-b4ad-59ab95e7f5e5
+ref table fact_exposure
+ref table dim_year
+ref table dim_mission
+ref table dim_engine_type
+ref table dim_phase
+ref table dim_defining_event
+ref table dim_condition
+ref table rate_card
+ref table validation
+ref table _Measures
+
+ref cultureInfo en-US

@@ -1,0 +1,11 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "SemanticModel",
+    "displayName": "heli_risk"
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "67f68eb2-81cf-4f77-a39c-33b3ce05a9f4"
+  }
+}

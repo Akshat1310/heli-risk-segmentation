@@ -1,0 +1,11 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "Report",
+    "displayName": "heli_risk"
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "cd6d57d6-1dc2-4cbc-b816-35fffd8c7072"
+  }
+}

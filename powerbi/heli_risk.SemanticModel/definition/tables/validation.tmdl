@@ -1,0 +1,90 @@
+table validation
+	lineageTag: 6ffe1ae9-f877-49ea-a22d-ec6ed68f5511
+
+	column year
+		dataType: int64
+		formatString: 0
+		lineageTag: 57e7eeeb-26c0-4dda-9c0b-eb7e21ee54c6
+		summarizeBy: none
+		sourceColumn: year
+
+		annotation SummarizationSetBy = Automatic
+
+	column ushst_accidents
+		dataType: int64
+		formatString: 0
+		lineageTag: 8cd20dde-7ddf-40fa-959d-4dedb3b70425
+		summarizeBy: sum
+		sourceColumn: ushst_accidents
+
+		annotation SummarizationSetBy = Automatic
+
+	column our_accidents
+		dataType: int64
+		formatString: 0
+		lineageTag: 556c3f73-cea5-4eba-b11e-38ff2cdc5b97
+		summarizeBy: sum
+		sourceColumn: our_accidents
+
+		annotation SummarizationSetBy = Automatic
+
+	column accidents_gap_pct
+		dataType: double
+		lineageTag: b580e251-1359-4e1b-ab32-1ee5fd24a7ad
+		summarizeBy: sum
+		sourceColumn: accidents_gap_pct
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column ushst_accident_rate
+		dataType: double
+		lineageTag: 978b9245-ec91-427a-8062-9593aac0a84e
+		summarizeBy: sum
+		sourceColumn: ushst_accident_rate
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column our_accident_rate
+		dataType: double
+		lineageTag: 767a434d-1bb7-47b4-afca-a3bfeec50e5f
+		summarizeBy: sum
+		sourceColumn: our_accident_rate
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column faa_survey_hours
+		dataType: double
+		lineageTag: 4a9caf0f-cc21-40d7-b6e7-c7e7cd3f76d6
+		summarizeBy: sum
+		sourceColumn: faa_survey_hours
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column hours_implied_by_ushst
+		dataType: double
+		lineageTag: ea50337c-c04a-4deb-837c-c7fe0e74f42e
+		summarizeBy: sum
+		sourceColumn: hours_implied_by_ushst
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	partition 'mart v_validation_ushst' = m
+		mode: import
+		source =
+				let
+				    Source = PostgreSQL.Database("localhost", "heli_risk"),
+				    mart_v_validation_ushst = Source{[Schema="mart",Item="v_validation_ushst"]}[Data]
+				in
+				    mart_v_validation_ushst
+
+	annotation PBI_ResultType = Table

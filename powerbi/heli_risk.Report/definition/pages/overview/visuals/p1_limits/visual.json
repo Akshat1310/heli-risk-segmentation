@@ -1,0 +1,37 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.4.0/schema.json",
+  "name": "p1_limits",
+  "position": {
+    "x": 20,
+    "y": 826,
+    "z": 16,
+    "height": 56,
+    "width": 1240,
+    "tabOrder": 16
+  },
+  "visual": {
+    "visualType": "textbox",
+    "objects": {
+      "general": [
+        {
+          "properties": {
+            "paragraphs": [
+              {
+                "textRuns": [
+                  {
+                    "value": "Limitations: flight hours are FAA survey estimates; accidents are not all incidents; associations are not causes; U.S. results may not transfer to other countries; the mission mapping is a documented judgement call (reference/mission_crosswalk.csv). Data: NTSB aviation accident database; FAA General Aviation and Part 135 Activity Survey.",
+                    "textStyle": {
+                      "fontSize": "9pt",
+                      "color": "#666666"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "drillFilterOtherVisuals": true
+  }
+}

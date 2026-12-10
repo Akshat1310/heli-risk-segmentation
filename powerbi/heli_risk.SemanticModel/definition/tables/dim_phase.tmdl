@@ -1,0 +1,37 @@
+table dim_phase
+	lineageTag: 0cbe27b6-9d78-4460-8ff9-447031eeeb1a
+
+	column phase_key
+		dataType: string
+		lineageTag: 9f6fc6ea-6450-450a-a800-6d355db0492a
+		summarizeBy: none
+		sourceColumn: phase_key
+
+		annotation SummarizationSetBy = Automatic
+
+	column phase_name
+		dataType: string
+		lineageTag: 4ecbdce0-d070-49ed-8fa7-abcd44a08c7f
+		summarizeBy: none
+		sourceColumn: phase_name
+
+		annotation SummarizationSetBy = Automatic
+
+	column member_codes
+		dataType: string
+		lineageTag: 84948b85-6074-45fd-8187-283868458429
+		summarizeBy: none
+		sourceColumn: member_codes
+
+		annotation SummarizationSetBy = Automatic
+
+	partition 'mart dim_phase' = m
+		mode: import
+		source =
+				let
+				    Source = PostgreSQL.Database("localhost", "heli_risk"),
+				    mart_dim_phase = Source{[Schema="mart",Item="dim_phase"]}[Data]
+				in
+				    mart_dim_phase
+
+	annotation PBI_ResultType = Table

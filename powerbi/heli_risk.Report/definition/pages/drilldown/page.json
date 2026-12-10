@@ -1,0 +1,20 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/page/2.1.0/schema.json",
+  "name": "drilldown",
+  "displayName": "3. Drill-down",
+  "displayOption": "FitToPage",
+  "height": 960,
+  "width": 1280,
+  "visualInteractions": [
+    {
+      "source": "p3_count",
+      "target": "p3_sev",
+      "type": "NoFilter"
+    },
+    {
+      "source": "p3_sev",
+      "target": "p3_count",
+      "type": "NoFilter"
+    }
+  ]
+}

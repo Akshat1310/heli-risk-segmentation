@@ -1,0 +1,379 @@
+table rate_card
+	lineageTag: 42a4a070-63fa-4191-ae40-6e68a62aaae4
+
+	column sort_order
+		dataType: int64
+		formatString: 0
+		lineageTag: fa55f1b9-0b26-43a5-bac3-1f3bb1e44983
+		summarizeBy: sum
+		sourceColumn: sort_order
+
+		annotation SummarizationSetBy = Automatic
+
+	column mission_key
+		dataType: string
+		lineageTag: 2ddcd884-68e1-4442-bfa3-887650222302
+		summarizeBy: none
+		sourceColumn: mission_key
+
+		annotation SummarizationSetBy = Automatic
+
+	column mission_name
+		dataType: string
+		lineageTag: b235e7e1-024c-4bda-8dc6-163244559651
+		summarizeBy: none
+		sourceColumn: mission_name
+		sortByColumn: sort_order
+
+		annotation SummarizationSetBy = Automatic
+
+	column period
+		dataType: string
+		lineageTag: 2884803d-d804-4fba-861f-791e0075c1f3
+		summarizeBy: none
+		sourceColumn: period
+
+		annotation SummarizationSetBy = Automatic
+
+	column accidents
+		dataType: int64
+		formatString: 0
+		lineageTag: d4ca4b9c-0001-449f-adda-39be825806f1
+		summarizeBy: sum
+		sourceColumn: accidents
+
+		annotation SummarizationSetBy = Automatic
+
+	column fatal_accidents
+		dataType: int64
+		formatString: 0
+		lineageTag: fbeacfc5-61eb-46b3-9661-9b6daf1a186d
+		summarizeBy: sum
+		sourceColumn: fatal_accidents
+
+		annotation SummarizationSetBy = Automatic
+
+	column destroyed
+		dataType: int64
+		formatString: 0
+		lineageTag: b216b0d1-af4d-4cb5-8439-80943277861f
+		summarizeBy: sum
+		sourceColumn: destroyed
+
+		annotation SummarizationSetBy = Automatic
+
+	column fatalities
+		dataType: int64
+		formatString: 0
+		lineageTag: dda927d6-12fc-4226-bc25-ba36a0a1cf27
+		summarizeBy: sum
+		sourceColumn: fatalities
+
+		annotation SummarizationSetBy = Automatic
+
+	column hours
+		dataType: double
+		formatString: #,0
+		lineageTag: 098be6cf-dbd1-416a-a70f-ca9b9267274a
+		summarizeBy: sum
+		sourceColumn: hours
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column hours_se_pct
+		dataType: double
+		lineageTag: 56b58cf8-d5df-403e-87bc-e11d4e5556d5
+		summarizeBy: sum
+		sourceColumn: hours_se_pct
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column accident_rate
+		dataType: double
+		formatString: 0.00
+		lineageTag: 42b9a644-7413-4d79-bd78-3088823497bc
+		summarizeBy: sum
+		sourceColumn: accident_rate
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column accident_lower
+		dataType: double
+		lineageTag: 1749591a-b197-44b9-b5f8-bf449f02db38
+		summarizeBy: sum
+		sourceColumn: accident_lower
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column accident_upper
+		dataType: double
+		lineageTag: 00f33597-d5a9-4a8f-96fa-7b277ceb2355
+		summarizeBy: sum
+		sourceColumn: accident_upper
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column accident_garwood_lower
+		dataType: double
+		lineageTag: a269a186-8078-49b2-817c-c76877df7131
+		summarizeBy: sum
+		sourceColumn: accident_garwood_lower
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column accident_garwood_upper
+		dataType: double
+		lineageTag: b7c05de5-910d-472b-9024-01fc3f5f50fc
+		summarizeBy: sum
+		sourceColumn: accident_garwood_upper
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column fatal_rate
+		dataType: double
+		formatString: 0.00
+		lineageTag: 5d32b3e1-e995-43e7-bced-9879cbe9535f
+		summarizeBy: sum
+		sourceColumn: fatal_rate
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column fatal_lower
+		dataType: double
+		lineageTag: 79189cfa-90a6-4538-879a-66fb756351ea
+		summarizeBy: sum
+		sourceColumn: fatal_lower
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column fatal_upper
+		dataType: double
+		lineageTag: adea86f9-e73c-435f-a8e8-c21a4f6b0092
+		summarizeBy: sum
+		sourceColumn: fatal_upper
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column hull_loss_rate
+		dataType: double
+		formatString: 0.00
+		lineageTag: 4f63a90b-a0e8-4602-90f3-0525d667c57c
+		summarizeBy: sum
+		sourceColumn: hull_loss_rate
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column hull_loss_lower
+		dataType: double
+		lineageTag: 5d75ef80-7b87-4205-ab0a-c44b06ecacbd
+		summarizeBy: sum
+		sourceColumn: hull_loss_lower
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column hull_loss_upper
+		dataType: double
+		lineageTag: d8ea4c8f-8e2a-4238-bc1d-e647fd78f503
+		summarizeBy: sum
+		sourceColumn: hull_loss_upper
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column fatalities_rate
+		dataType: double
+		formatString: 0.00
+		lineageTag: 7120bf99-59fa-4728-9381-cd3159f46dd3
+		summarizeBy: sum
+		sourceColumn: fatalities_rate
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column fatalities_lower
+		dataType: double
+		lineageTag: 97765de8-b99f-4d14-b991-4b637c6c5642
+		summarizeBy: sum
+		sourceColumn: fatalities_lower
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column fatalities_upper
+		dataType: double
+		lineageTag: 9838615d-921a-43c6-a6ea-2ec30e265b2c
+		summarizeBy: sum
+		sourceColumn: fatalities_upper
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column share_fatal
+		dataType: double
+		formatString: 0.0%
+		lineageTag: 965220e1-93f5-4756-bff0-af1bd487033c
+		summarizeBy: sum
+		sourceColumn: share_fatal
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column share_fatal_lower
+		dataType: double
+		formatString: 0.0%
+		lineageTag: 0d8bdcc4-8218-45df-afad-ae4f94cbdb05
+		summarizeBy: sum
+		sourceColumn: share_fatal_lower
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column share_fatal_upper
+		dataType: double
+		formatString: 0.0%
+		lineageTag: c0ed0149-7931-4878-bd19-6aad614956ed
+		summarizeBy: sum
+		sourceColumn: share_fatal_upper
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column z_classical_accidents
+		dataType: double
+		formatString: 0.00
+		lineageTag: 152495b6-e7b8-40ef-87ae-bada77c63a4c
+		summarizeBy: sum
+		sourceColumn: z_classical_accidents
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column z_classical_fatal
+		dataType: double
+		lineageTag: bc6892e1-7d28-473a-a16c-326792e6812d
+		summarizeBy: sum
+		sourceColumn: z_classical_fatal
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column benchmark_accident_rate
+		dataType: double
+		formatString: 0.00
+		lineageTag: 9b33d9f4-2788-42eb-87e7-5a2127926dd9
+		summarizeBy: sum
+		sourceColumn: benchmark_accident_rate
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column benchmark_fatal_rate
+		dataType: double
+		lineageTag: 97edddbc-0a6b-43c2-ab1b-167e813c878e
+		summarizeBy: sum
+		sourceColumn: benchmark_fatal_rate
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column data_flag
+		dataType: string
+		lineageTag: 2ea233dd-7862-48a8-be9b-f266b797f9ee
+		summarizeBy: none
+		sourceColumn: data_flag
+
+		annotation SummarizationSetBy = Automatic
+
+	column portfolio_accident_rate
+		dataType: double
+		lineageTag: 5e2d87cd-b8f5-4e2f-b88c-46ad8b462d48
+		summarizeBy: sum
+		sourceColumn: portfolio_accident_rate
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column portfolio_fatal_rate
+		dataType: double
+		lineageTag: bc15be07-7197-49a2-9cfc-7ac18c582949
+		summarizeBy: sum
+		sourceColumn: portfolio_fatal_rate
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column accident_rate_vs_portfolio
+		dataType: double
+		lineageTag: 7963e783-421f-4cc5-8acf-89362fbcc11e
+		summarizeBy: sum
+		sourceColumn: accident_rate_vs_portfolio
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column accident_rate_rank
+		dataType: int64
+		formatString: 0
+		lineageTag: e8584692-b1e0-4803-996b-f92656962c59
+		summarizeBy: sum
+		sourceColumn: accident_rate_rank
+
+		annotation SummarizationSetBy = Automatic
+
+	column fatal_rate_rank
+		dataType: int64
+		formatString: 0
+		lineageTag: 234913e8-c7c2-4558-9e00-ca24dbee111c
+		summarizeBy: sum
+		sourceColumn: fatal_rate_rank
+
+		annotation SummarizationSetBy = Automatic
+
+	partition 'mart v_mission_rate_card' = m
+		mode: import
+		source =
+				let
+				    Source = PostgreSQL.Database("localhost", "heli_risk"),
+				    mart_v_mission_rate_card = Source{[Schema="mart",Item="v_mission_rate_card"]}[Data]
+				in
+				    mart_v_mission_rate_card
+
+	annotation PBI_ResultType = Table

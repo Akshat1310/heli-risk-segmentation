@@ -1,0 +1,30 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/page/2.1.0/schema.json",
+  "name": "overview",
+  "displayName": "1. Rates by mission",
+  "displayOption": "FitToPage",
+  "height": 960,
+  "width": 1280,
+  "visualInteractions": [
+    {
+      "source": "p1_s_mission",
+      "target": "p1_bars",
+      "type": "NoFilter"
+    },
+    {
+      "source": "p1_s_mission",
+      "target": "p1_valid",
+      "type": "NoFilter"
+    },
+    {
+      "source": "p1_s_engine",
+      "target": "p1_bars",
+      "type": "NoFilter"
+    },
+    {
+      "source": "p1_s_engine",
+      "target": "p1_valid",
+      "type": "NoFilter"
+    }
+  ]
+}

@@ -1,0 +1,56 @@
+table dim_year
+	lineageTag: 3ba7f57d-a34c-4a7b-ba58-cddaef4af87a
+
+	column year
+		dataType: int64
+		formatString: 0
+		lineageTag: dba822d2-e2f2-4283-bd6b-5417af3da002
+		summarizeBy: none
+		sourceColumn: year
+
+		annotation SummarizationSetBy = Automatic
+
+	column window_5yr
+		dataType: string
+		lineageTag: 7b8562f2-b3eb-4055-a1d2-481c68a60227
+		summarizeBy: none
+		sourceColumn: window_5yr
+
+		annotation SummarizationSetBy = Automatic
+
+	column in_mission_rate_years
+		dataType: boolean
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		lineageTag: 4b401224-215e-4b05-a5ec-d8c8459ddf39
+		summarizeBy: none
+		sourceColumn: in_mission_rate_years
+
+		annotation SummarizationSetBy = Automatic
+
+	column is_post_ushst_2016
+		dataType: boolean
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		lineageTag: 72c28f58-4368-48d0-a6b7-396526e2e751
+		summarizeBy: none
+		sourceColumn: is_post_ushst_2016
+
+		annotation SummarizationSetBy = Automatic
+
+	column year_label
+		dataType: string
+		lineageTag: 874c7c88-8045-43fb-b60c-33efb698010f
+		summarizeBy: none
+		sourceColumn: year_label
+
+		annotation SummarizationSetBy = Automatic
+
+	partition 'mart v_pbi_dim_year' = m
+		mode: import
+		source =
+				let
+				    Source = PostgreSQL.Database("localhost", "heli_risk"),
+				    mart_v_pbi_dim_year = Source{[Schema="mart",Item="v_pbi_dim_year"]}[Data]
+				in
+				    mart_v_pbi_dim_year
+
+	annotation PBI_ResultType = Table

@@ -1,0 +1,176 @@
+table _Measures
+	lineageTag: 258f0493-2d27-4a80-a14b-5a26f0087874
+
+	measure Accidents = COUNTROWS ( fact_accident )
+		formatString: #,0
+		lineageTag: 01e6149c-fcf9-4851-84d3-c36c7d503125
+
+	measure 'Rate Accidents' = CALCULATE ( [Accidents], fact_accident[counts_in_mission_rate] = TRUE () )
+		formatString: #,0
+		lineageTag: 19619cbe-0438-4950-9bbc-14e95d5d3d0f
+
+	measure 'Fatal Accidents' = CALCULATE ( [Accidents], fact_accident[is_fatal] = TRUE () )
+		formatString: #,0
+		lineageTag: dd260302-be25-49d8-af35-326726a3340a
+
+	measure 'Rate Fatal Accidents' = CALCULATE ( [Rate Accidents], fact_accident[is_fatal] = TRUE () )
+		formatString: #,0
+		lineageTag: 6ad8e4b8-af6e-4e71-923b-1406dae498fc
+
+	measure 'Rate Hull Losses' = CALCULATE ( [Rate Accidents], fact_accident[is_destroyed] = TRUE () )
+		formatString: #,0
+		lineageTag: 386af94a-0c51-415e-b398-d0f2e4dab7f4
+
+	measure 'Rate Fatalities Onboard' =
+			CALCULATE (
+			    SUM ( fact_accident[fatalities_onboard] ),
+			    fact_accident[counts_in_mission_rate] = TRUE ()
+			)
+		formatString: #,0
+		lineageTag: c1c3fd35-cb53-40a0-bf9b-4291f1370b98
+
+	measure Hours = SUM ( fact_exposure[hours] )
+		formatString: #,0
+		lineageTag: 6595e9bb-112a-488a-aec0-ae55390d1f27
+
+	measure 'Hours (label)' = FORMAT ( [Hours], "#,0", "en-US" )
+		lineageTag: 111bf3a1-1afb-490b-8250-6655e69bbbec
+
+	measure '_Accident Only Slice' = ISFILTERED ( dim_phase ) || ISFILTERED ( dim_defining_event ) || ISFILTERED ( dim_condition )
+		lineageTag: 45f05b32-311f-4722-8b0d-1f5b0a4384b3
+
+	measure '_Rate Allowed' =
+			VAR SingleCell =
+			    HASONEVALUE ( dim_year[year] ) && HASONEVALUE ( dim_mission[mission_key] )
+			RETURN
+			    NOT SingleCell && NOT [_Accident Only Slice]
+		lineageTag: a525dc30-2676-445c-8e05-4c7829ae2682
+
+	measure 'Accident Rate per 100k' = IF ( [_Rate Allowed], DIVIDE ( [Rate Accidents], [Hours] ) * 100000 )
+		formatString: 0.00
+		lineageTag: 77caa3f4-6229-4b96-bfa5-15929c711266
+
+	measure 'Fatal Rate per 100k' = IF ( [_Rate Allowed], DIVIDE ( [Rate Fatal Accidents], [Hours] ) * 100000 )
+		formatString: 0.00
+		lineageTag: b88812c4-8650-49be-b639-546cab61b9d9
+
+	measure 'Hull-Loss Rate per 100k' = IF ( [_Rate Allowed], DIVIDE ( [Rate Hull Losses], [Hours] ) * 100000 )
+		formatString: 0.00
+		lineageTag: 47b4f60e-e26d-47a5-8985-f1edbcf2b0cb
+
+	measure 'Fatalities per 100k' = IF ( [_Rate Allowed], DIVIDE ( [Rate Fatalities Onboard], [Hours] ) * 100000 )
+		formatString: 0.00
+		lineageTag: f72ece7e-50d2-41d7-8481-ee5fd8013287
+
+	measure 'Rolling 5-yr Rate' =
+			VAR LastYear = MAX ( dim_year[year] )
+			VAR Window5 =
+			    FILTER ( ALL ( dim_year[year] ), dim_year[year] > LastYear - 5 && dim_year[year] <= LastYear )
+			VAR Acc = CALCULATE ( [Rate Accidents], Window5 )
+			VAR Hrs = CALCULATE ( [Hours], Window5 )
+			VAR SurveyedYears = CALCULATE ( DISTINCTCOUNT ( fact_exposure[year] ), Window5 )
+			RETURN
+			    IF ( SurveyedYears >= 4 && NOT [_Accident Only Slice], DIVIDE ( Acc, Hrs ) * 100000 )
+		formatString: 0.00
+		lineageTag: 63d2cbe5-6094-476d-a613-94b701e18970
+
+	measure 'Severity %' = DIVIDE ( [Fatal Accidents], [Accidents] )
+		formatString: 0.0%
+		lineageTag: 31ed9f90-eccf-4ef7-8052-9c1874c78a0e
+
+	measure 'Expected Fatal per 100k (freq x sev)' = [Accident Rate per 100k] * DIVIDE ( [Rate Fatal Accidents], [Rate Accidents] )
+		formatString: 0.00
+		lineageTag: 33d95e79-d924-42a7-99ae-26b3eaaaf685
+
+	measure 'Rate Card Accident Rate' = SELECTEDVALUE ( rate_card[accident_rate] )
+		formatString: 0.00
+		lineageTag: 5f5d7f5e-3e3e-4914-a189-14a779447133
+
+	measure 'Rate Card Accident Lower' = SELECTEDVALUE ( rate_card[accident_lower] )
+		formatString: 0.00
+		lineageTag: 14d47dfb-9676-4f82-8332-0f032638fd2c
+
+	measure 'Rate Card Accident Upper' = SELECTEDVALUE ( rate_card[accident_upper] )
+		formatString: 0.00
+		lineageTag: dbe6c5f5-1d89-4745-8d4e-f828cfda05e3
+
+	measure 'Rate Card Fatal Rate' = SELECTEDVALUE ( rate_card[fatal_rate] )
+		formatString: 0.00
+		lineageTag: 2634f2c5-ffaa-40a4-8459-f111bf7edaae
+
+	measure 'Rate Card Fatal Lower' = SELECTEDVALUE ( rate_card[fatal_lower] )
+		formatString: 0.00
+		lineageTag: fadca1c1-43d1-4e80-b406-eca7bff7ebec
+
+	measure 'Rate Card Fatal Upper' = SELECTEDVALUE ( rate_card[fatal_upper] )
+		formatString: 0.00
+		lineageTag: 3b3806fa-c2fc-4a7c-afd3-c1e01fd73a87
+
+	measure 'Credibility-Weighted Rate' = SELECTEDVALUE ( rate_card[benchmark_accident_rate] )
+		formatString: 0.00
+		lineageTag: c780352a-ac85-42ae-98ea-e89a16634ce5
+
+	measure 'Credibility Z' = SELECTEDVALUE ( rate_card[z_classical_accidents] )
+		formatString: 0.00
+		lineageTag: 558d31aa-3398-404a-b186-3131d47d4c38
+
+	measure 'Data Flag' = SELECTEDVALUE ( rate_card[data_flag] )
+		lineageTag: 1a38a57f-369c-4144-837e-0b8837f8dab5
+
+	measure 'Accident Rate with CI (text)' =
+			IF (
+			    HASONEVALUE ( rate_card[mission_key] ),
+			    FORMAT ( [Rate Card Accident Rate], "0.00", "en-US" ) & " ("
+			        & FORMAT ( [Rate Card Accident Lower], "0.00", "en-US" ) & " - "
+			        & FORMAT ( [Rate Card Accident Upper], "0.00", "en-US" ) & ")"
+			)
+		lineageTag: 51bb5d11-c04a-4246-9649-ef01bc1f8806
+
+	measure 'Data Flag Colour' =
+			VAR Flag = SELECTEDVALUE ( rate_card[data_flag] )
+			RETURN
+			    SWITCH (
+			        TRUE (),
+			        ISBLANK ( Flag ), BLANK (),
+			        LEFT ( Flag, 4 ) = "Thin", "#FCE4D6",
+			        "#DFF2EC"
+			    )
+		lineageTag: ca274882-a150-4902-a672-f01198a466cd
+
+	measure 'Rate vs Portfolio Avg' =
+			DIVIDE (
+			    [Accident Rate per 100k],
+			    CALCULATE ( [Accident Rate per 100k], REMOVEFILTERS ( dim_mission ) )
+			)
+		formatString: 0.00
+		lineageTag: 6d829bfd-b922-4b89-9047-734343d2255a
+
+	measure 'Validation Gap %' = DIVIDE ( SELECTEDVALUE ( validation[accidents_gap_pct] ), 100 )
+		formatString: 0.0%
+		lineageTag: ac1a9510-0ad5-4eb0-9624-1d6383c4caea
+
+	measure 'Validation Verdict' =
+			VAR Gap = SELECTEDVALUE ( validation[accidents_gap_pct] )
+			RETURN
+			    IF ( NOT ISBLANK ( Gap ), IF ( ABS ( Gap ) <= 10, "Within 10%", "Gap above 10%: see validation.md" ) )
+		lineageTag: 8766863b-fa95-4bab-9f44-590d8b0eef1b
+
+	measure 'Validation Verdict Colour' =
+			VAR Gap = SELECTEDVALUE ( validation[accidents_gap_pct] )
+			RETURN
+			    IF ( NOT ISBLANK ( Gap ), IF ( ABS ( Gap ) <= 10, "#DFF2EC", "#F6D5D1" ) )
+		lineageTag: e50302d5-6dee-4f3c-85cb-3576e1a3e0bc
+
+	measure 'Portfolio Accident Rate' = MAX ( rate_card[portfolio_accident_rate] )
+		formatString: 0.00
+		lineageTag: 8732e67f-2d4c-4ee4-a04a-dab2597d2204
+
+	column Column
+		isHidden
+		lineageTag: d8afc547-46ce-4516-95e1-6fd53082bb3b
+		isNameInferred
+		sourceColumn: [Column]
+
+	partition _Measures = calculated
+		mode: import
+		source = ROW("Column", BLANK())

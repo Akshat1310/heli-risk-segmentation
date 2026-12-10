@@ -1,0 +1,37 @@
+table dim_defining_event
+	lineageTag: 93b97d57-9442-43ea-9bcf-eb8e926aee1d
+
+	column defining_event_key
+		dataType: string
+		lineageTag: e222f7a4-cb21-46c9-a51f-46cc52a82f91
+		summarizeBy: none
+		sourceColumn: defining_event_key
+
+		annotation SummarizationSetBy = Automatic
+
+	column defining_event_name
+		dataType: string
+		lineageTag: 1f14f54a-46b4-4d1a-8cc4-f9e251479801
+		summarizeBy: none
+		sourceColumn: defining_event_name
+
+		annotation SummarizationSetBy = Automatic
+
+	column member_codes
+		dataType: string
+		lineageTag: 7879e819-bdd7-4db7-b477-ece14f6bd270
+		summarizeBy: none
+		sourceColumn: member_codes
+
+		annotation SummarizationSetBy = Automatic
+
+	partition 'mart dim_defining_event' = m
+		mode: import
+		source =
+				let
+				    Source = PostgreSQL.Database("localhost", "heli_risk"),
+				    mart_dim_defining_event = Source{[Schema="mart",Item="dim_defining_event"]}[Data]
+				in
+				    mart_dim_defining_event
+
+	annotation PBI_ResultType = Table
