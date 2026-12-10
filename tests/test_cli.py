@@ -17,3 +17,15 @@ def test_unknown_step_is_rejected():
 def test_export_excel_is_last_in_the_pipeline():
     # Excel is built from the output views that `analysis` creates, so it must come after
     assert PIPELINE.index("analysis") < PIPELINE.index("export-excel") == len(PIPELINE) - 1
+
+
+def test_memo_pdf_is_a_step_but_not_in_the_pipeline():
+    # it needs Microsoft Edge, so a data rebuild (`all`) must not depend on it
+    assert "memo-pdf" in STEPS and "memo-pdf" not in PIPELINE
+
+
+def test_memo_html_keeps_tables_and_numbers():
+    from heli.memo_pdf import to_html
+
+    html = to_html("| Mission | Rate |\n|---|---|\n| Personal | 24.52 |\n")
+    assert "<table>" in html and "24.52" in html and "<meta charset='utf-8'>" in html

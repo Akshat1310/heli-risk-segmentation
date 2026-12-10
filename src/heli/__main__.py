@@ -67,6 +67,12 @@ def _export_excel() -> int:
     return export.run()
 
 
+def _memo_pdf() -> int:
+    from heli import memo_pdf
+
+    return memo_pdf.run()
+
+
 # step name -> function returning an exit code (0 = success)
 STEPS: dict[str, Callable[[], int]] = {
     "env-check": _env_check,
@@ -78,6 +84,7 @@ STEPS: dict[str, Callable[[], int]] = {
     "checks": _checks,
     "analysis": _analysis,
     "export-excel": _export_excel,
+    "memo-pdf": _memo_pdf,  # prints docs/decision_memo.md with Edge; not part of `all`
 }
 
 # `all` runs the data pipeline in order (env-check is a setup helper, not part of `all`)
