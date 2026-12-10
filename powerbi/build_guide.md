@@ -219,28 +219,38 @@ Goal: show that frequency and severity rank missions differently (Q2).
 
 ## Page 3: "Drill-down"
 
-Goal: from mission to phase of flight to defining event, down to the NTSB text.
+Goal: which defining events are most common and which are deadliest, filtered by mission,
+phase or condition, down to the NTSB text.
+
+(A decomposition tree was tried first and replaced on 2026-12-10: it opens collapsed, so
+it looks empty and shows nothing in the PDF. Two bar charts show the title's two findings
+directly.)
 
 1. New page `Drill-down`.
-2. Title: *"Loss of control is the most common defining event (25% of accidents); weather
-   and visibility events are the deadliest (65% fatal)"* (counts from
+2. Title: *"Loss of control is the most common defining event (25%); weather and
+   visibility events are the deadliest (65% fatal)"* (counts from
    `mart.v_pbi_fact_accident`, 2008-2024 rate scope: 481 of 1,945; 35 of 54).
-3. **Decomposition tree** (Visualizations pane, the tree icon):
-   * Analyze: `Accidents`.
-   * Explain by: `dim_mission[mission_name]`, `dim_phase[phase_name]`,
-     `dim_defining_event[defining_event_name]`.
-   * Tooltips: `Severity %`, `Fatal Accidents`.
-   * Click **+** on the root and choose mission, then phase, then defining event.
-4. **Table** (the narratives): `fact_accident[ev_date]`, `fact_accident[ntsb_no]`,
-   `fact_accident[acft_make]`, `fact_accident[acft_model]`, `fact_accident[is_fatal]`,
-   `fact_accident[probable_cause_excerpt]`. Format > Values > **Text wrap** On; make the
-   excerpt column wide. Clicking a node of the tree now filters this table.
-5. **Card**: `Severity %` and `Accidents` for the current selection.
-6. **Slicers**: `dim_condition[light_group]` and `dim_condition[weather]`.
-   Add a small text box next to them: *"Light and weather change severity only: there are
-   no flight hours by night or IMC (D-019), so no rate is shown here."* (The rate measures
-   return blank on this page by design: see `_Rate Allowed`.)
-7. Optional **tooltip check**: select NIGHT + IMC: Severity % should read 81.5% (27
+3. **Clustered bar chart** "Accidents by defining event": Y-axis
+   `dim_defining_event[defining_event_name]`, X-axis `Accidents`, sorted descending, blue,
+   data labels on. Tooltip `Severity %`.
+4. **Clustered bar chart** "Share of accidents that were fatal, by defining event": same
+   axis, X-axis `Severity %`, sorted descending, orange #F47230, labels to 1 decimal.
+   Tooltips `Accidents`, `Fatal Accidents`. Format > Edit interactions: set each chart to
+   **None** on the other, so clicking one bar filters the table but does not blank the
+   other chart.
+5. **Cards** (right column): `Accidents` and `Severity %` for the current selection.
+6. **Slicers** (Dropdown, 2 x 2 under the cards): `dim_mission[mission_name]`,
+   `dim_phase[phase_name]`, `dim_condition[light_group]`, `dim_condition[weather]`.
+   Under them a small text box: *"Light and weather change severity only: there are no
+   flight hours by night or IMC (D-019), so no rate is shown on this page."* (The rate
+   measures return blank on this page by design: see `_Rate Allowed`.)
+7. **Table** (the narratives): `fact_accident[ev_date]` (format yyyy-mm-dd),
+   `fact_accident[ntsb_no]`, `fact_accident[acft_make]`, `fact_accident[acft_model]`,
+   `fact_accident[is_fatal]`, `fact_accident[probable_cause_excerpt]`. Format > Values >
+   **Text wrap** On; set column widths so the excerpt column takes the rest of the width
+   (no sideways scroll bar). Clicking a bar or changing a slicer filters this table.
+   Make names are NTSB's raw text (e.g. ROBINSON and ROBINSON HELICOPTER both appear).
+8. Optional **check**: select Light NIGHT + Weather IMC: Severity % should read 81.5% (27
    accidents).
 
 ## Part 6. Save, export, page images
@@ -251,7 +261,9 @@ Goal: from mission to phase of flight to defining event, down to the NTSB text.
 2. **File > Export > Export to PDF** > save as `powerbi/heli_risk.pdf`.
 3. Page images `docs/img/p5_pbi_overview.png`, `p5_pbi_freq_severity.png`,
    `p5_pbi_drilldown.png` are rendered from the PDF (not screenshots), so they match it exactly.
-4. Every number on the PDF is checked against `docs/` before anything is committed.
+4. Every number on the PDF is checked against the mart views in PostgreSQL before anything
+   is committed (2026-12-10: 39 of 39 values match: cards, validation table, rate card,
+   defining-event counts and shares).
 5. Commits are split by who did the work: generated report files, page images and scripts
    carry the AI co-author trailer; your own commits do not. Push with GitHub Desktop.
    The pre-commit hook blocks files over 2 MB: if the .pbix is larger, commit the .pbip
