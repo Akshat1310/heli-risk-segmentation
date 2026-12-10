@@ -40,16 +40,27 @@ def _check_access_driver() -> bool:
 
 
 def _check_postgres() -> bool:
+    # Connect to the built-in 'postgres' database, not the project database: on a clean
+    # machine the project database does not exist yet (`load-raw` creates it), and that
+    # is not an error.
     try:
-        from sqlalchemy import text
+        import os
 
-        from heli.db import get_engine
+        from heli.db import pg_connect
 
-        with get_engine().connect() as conn:
-            version = conn.execute(text("SHOW server_version")).scalar_one()
+        target = os.environ.get("PGDATABASE", "")
+        with pg_connect("postgres") as conn:
+            version = conn.execute("SHOW server_version").fetchone()[0]
+            exists = conn.execute(
+                "SELECT 1 FROM pg_database WHERE datname = %s", (target,)
+            ).fetchone()
         major = int(str(version).split(".")[0])
         ok = major >= 16
         print(f"[{'OK' if ok else 'FAIL'}] PostgreSQL server {version}")
+        if exists:
+            print(f"[OK] database '{target}' exists")
+        else:
+            print(f"[INFO] database '{target}' does not exist yet; `load-raw` creates it")
         return ok
     except Exception as exc:  # report any connection problem in plain words
         print(f"[FAIL] PostgreSQL not reachable: {type(exc).__name__}: {exc}")
