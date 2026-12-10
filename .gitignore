@@ -39,6 +39,9 @@ desktop.ini
 
 # --- Power BI temp files -----------------------------------------------------
 *.pbix.bak
+# Power BI project (.pbip): per-user settings and the local data cache
+**/.pbi/localSettings.json
+**/.pbi/cache.abf
 
 # --- Excel: backup kept by `python -m heli export-excel` before it overwrites ---
 excel/*.previous.xlsx

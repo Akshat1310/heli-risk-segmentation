@@ -47,6 +47,11 @@ CALCULATE (
 Hours =
 SUM ( fact_exposure[hours] )
 
+// Hours as text with U.S. digit grouping (48,672,749). A Windows en-IN locale would show
+// the numeric format as 4,86,72,749, so cards and titles use this label instead.
+Hours (label) =
+FORMAT ( [Hours], "#,0", "en-US" )
+
 
 // ---------------------------------------------------------------- 3. Guards
 
@@ -152,9 +157,23 @@ SELECTEDVALUE ( rate_card[data_flag] )
 Accident Rate with CI (text) =
 IF (
     HASONEVALUE ( rate_card[mission_key] ),
-    FORMAT ( [Rate Card Accident Rate], "0.00" ) & " (" & FORMAT ( [Rate Card Accident Lower], "0.00" )
-        & " - " & FORMAT ( [Rate Card Accident Upper], "0.00" ) & ")"
+    FORMAT ( [Rate Card Accident Rate], "0.00", "en-US" ) & " ("
+        & FORMAT ( [Rate Card Accident Lower], "0.00", "en-US" ) & " - "
+        & FORMAT ( [Rate Card Accident Upper], "0.00", "en-US" ) & ")"
 )
+
+// Background colour for the data_flag cell (Conditional formatting > Background >
+// Format style: Field value). Always shown next to the data_flag text, never colour alone.
+// Light orange = thin data, light green = adequate (D-020). Blank on total rows.
+Data Flag Colour =
+VAR Flag = SELECTEDVALUE ( rate_card[data_flag] )
+RETURN
+    SWITCH (
+        TRUE (),
+        ISBLANK ( Flag ), BLANK (),
+        LEFT ( Flag, 4 ) = "Thin", "#FCE4D6",
+        "#DFF2EC"
+    )
 
 
 // ---------------------------------------------------------------- 7. Comparison
@@ -173,6 +192,19 @@ DIVIDE (
 // Our accident count minus USHST's, in percent, for the year in context (2017 or 2018).
 Validation Gap % =
 DIVIDE ( SELECTEDVALUE ( validation[accidents_gap_pct] ), 100 )
+
+// Text verdict for the year in context: the analysis plan asks to explain every gap
+// above ~10% against the published figures (docs/validation.md).
+Validation Verdict =
+VAR Gap = SELECTEDVALUE ( validation[accidents_gap_pct] )
+RETURN
+    IF ( NOT ISBLANK ( Gap ), IF ( ABS ( Gap ) <= 10, "Within 10%", "Gap above 10%: see validation.md" ) )
+
+// Background colour that goes with Validation Verdict (green within 10%, red otherwise).
+Validation Verdict Colour =
+VAR Gap = SELECTEDVALUE ( validation[accidents_gap_pct] )
+RETURN
+    IF ( NOT ISBLANK ( Gap ), IF ( ABS ( Gap ) <= 10, "#DFF2EC", "#F6D5D1" ) )
 
 
 // ---------------------------------------------------------------- 9. Reference line

@@ -23,7 +23,7 @@ Stop and ask me, with exact step-by-step instructions, whenever a step needs any
 - Creating accounts, signing in, entering passwords, or creating a GitHub repository / authenticating `gh` or `git push`.
 - Downloading a file that the website blocks for scripts, or anything behind a sign-in.
 - Purchasing anything (e.g. Microsoft 365 for desktop Excel).
-- Any GUI work you cannot do yourself: building the Power BI report, creating Excel Data Tables and Goal Seek.
+- Any GUI work you cannot do yourself (e.g. connecting Power BI Desktop to the database, saving and exporting the report).
 - Pushing to GitHub (always ask before `git push`).
 - Deleting files outside the repo, or any destructive database command (`DROP DATABASE`, etc.).
 
@@ -158,13 +158,13 @@ Use a fixed random seed everywhere. Every number that appears in the README or m
 
 ---
 
-## 7. Power BI (I build it; you prepare everything)
+## 7. Power BI (you build it under my direction; I connect, review and check every number)
 
-You cannot click in Power BI, so produce:
+Updated 2026-12-10: the semantic model is built through Microsoft's Power BI Modeling MCP server and checked with DAX queries; the report pages are written as PBIR files (Power BI Project) while Desktop is closed. I connect Desktop to PostgreSQL (I type the password), review every page and export the PDF. Route and steps: `powerbi/build_guide.md`. Produce:
 - `powerbi/model_spec.md`: which views to import, relationships (cardinality and direction), why two fact tables share dimensions, star-schema diagram.
 - `powerbi/measures.dax`: all measures with comments, at minimum: `Accidents`, `Fatal Accidents`, `Hours`, `Accident Rate per 100k`, `Fatal Rate per 100k`, `Severity %`, `Rolling 5-yr Rate`, `Credibility-Weighted Rate`, `Rate vs Portfolio Avg`.
 - `powerbi/build_guide.md`: click-by-click instructions in simple language for 3 pages: (1) Overview with rates by mission + CI error bars + USHST validation card; (2) Frequency × Severity scatter by mission; (3) Drill-down mission → phase → defining event with narrative excerpts. Include slicers, tooltips, consistent theme (`powerbi/theme.json`).
-- Deliverables I save: `powerbi/heli_risk.pbix`, `powerbi/heli_risk.pdf`, screenshots in `docs/img/`.
+- Deliverables: `powerbi/heli_risk.pbip` with its `.Report/` and `.SemanticModel/` folders, `powerbi/heli_risk.pbix`, `powerbi/heli_risk.pdf`, page images in `docs/img/`.
 
 ## 8. Excel underwriting calculator
 
@@ -188,7 +188,7 @@ heli-risk-segmentation/
   sql/01_raw/ 02_clean/ 03_mart/ 04_checks/ 05_views/
   src/heli/        __main__.py ingest.py crosswalk.py rates.py models.py export.py db.py
   notebooks/       01_quality 02_validation 03_rates 04_glm 05_severity 06_causes_trend
-  powerbi/         model_spec.md measures.dax build_guide.md theme.json (+ my .pbix/.pdf)
+  powerbi/         model_spec.md measures.dax build_guide.md theme.json (+ .pbip folders, .pbix, .pdf)
   excel/           underwriting_calculator.xlsx build_guide.md
   docs/            data_dictionary.md data_quality_report.md sample_size.md validation.md
                    replication.md prior_work.md methodology.md

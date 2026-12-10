@@ -1,10 +1,39 @@
-# Power BI build guide (click by click)
+# Power BI build guide
 
-You build the report; everything it needs already exists in PostgreSQL. Read
-`powerbi/model_spec.md` once first (10 minutes): it explains *why* the model looks the way
-it does, and interviewers ask about that more than about the clicks.
+Everything the report needs already exists in PostgreSQL. Read `powerbi/model_spec.md`
+once first (10 minutes): it explains *why* the model looks the way it does, and
+interviewers ask about that more than about the clicks.
 
-Time needed: about 3 hours the first time. Save often (Ctrl+S).
+## Build route used (2026-12-10)
+
+The report is built with an AI assistant (Claude Code) under your direction, the same way
+as the campaign-ROI-reports report. Who does what:
+
+| Step | Who | What |
+|---|---|---|
+| A | you | Part 0 and Part 1 below: install Desktop, connect to PostgreSQL (you type the password in Desktop, never in chat), tick the views, **Load**, save as `powerbi/heli_risk.pbix`, keep Desktop open. |
+| B | Claude, via Microsoft's Power BI Modeling MCP server | Parts 1.7 to 4: rename tables, check column types, delete guessed relationships and create the ten in `model_spec.md` section 2, hide fact keys, sort by `sort_order`, create `_Measures` with every measure in `measures.dax` and its format. |
+| C | Claude | Part 5 as **DAX queries** (a slicer is simulated with `TREATAS`): every number in `model_spec.md` section 5, plus `Rate vs Portfolio Avg` = 6.55 (Personal) and 0.37 (Air Med). Not done until all match. |
+| D | you | **Ctrl+S** in Desktop (MCP edits live in memory until saved). **File > Save as > Power BI project (.pbip)** as `powerbi/heli_risk.pbip`. Close Desktop. |
+| E | Claude | Writes the three pages below as PBIR JSON in `powerbi/heli_risk.Report/` (the MCP server cannot edit visuals) and validates them against Microsoft's published schemas. **Desktop must stay closed** while the files are written: a save in an open Desktop overwrites them. |
+| F | you + Claude | You open `heli_risk.pbip`, send screenshots of each page; Claude fixes and you reopen, until every page is right. |
+| G | you | Part 6: save as `.pbix` too, export the PDF. Claude renders the page images from the PDF and checks every number on it against `docs/`. |
+
+After the build Claude lists every annotation in the model (Desktop's standard ones, and
+`PBI_ProTooling = ["MCP-PBIModeling"]` added by the MCP server) and removes none.
+
+**Your ownership work (about 30 minutes, after G):** delete and retype `Rate Accidents`,
+`Accident Rate per 100k` and `Rolling 5-yr Rate` yourself from this file; check the card
+numbers again; then explain aloud why each relationship is one-to-many and single direction
+(`model_spec.md` sections 2 and 3). In an interview, say that the assistant generated the
+model edits and page files under your direction, and that you reviewed and checked every number.
+
+Parts 1 to 5 below stay as the manual click-by-click reference: you need them to change the
+report yourself, and to answer "how would you add a relationship?" live.
+
+## Manual reference
+
+Time needed by hand: about 3 hours the first time. Save often (Ctrl+S).
 
 **Before you start:** run the whole pipeline once so every view exists:
 
@@ -77,6 +106,9 @@ Power BI between those two steps, the refresh fails with "relation does not exis
    * `Severity %`, `Validation Gap %`: **Percentage**, 1 decimal;
    * `Accidents`, `Rate ...` counts, `Hours`: **Whole number**, thousands separator on;
    * `Credibility Z`, `Rate vs Portfolio Avg`: 2 decimals.
+   * `Hours (label)`, `Accident Rate with CI (text)`, `Data Flag Colour`,
+     `Validation Verdict`, `Validation Verdict Colour`: text, no format (they are built with
+     `FORMAT(..., "en-US")` or return a hex colour).
 
 ## Part 4. Theme
 
@@ -121,17 +153,21 @@ validation.
    * Data labels on (Format > Data labels), 2 decimals.
    * Visual title: "Accident rate by mission, with 95% interval".
 4. **KPI cards** across the top (Card visual, one measure each): `Rate Accidents`,
-   `Hours`, `Accident Rate per 100k`, `Fatal Rate per 100k`, `Hull-Loss Rate per 100k`,
+   `Hours (label)` (not `Hours`: an en-IN Windows locale would group it as 4,86,72,749),
+   `Accident Rate per 100k`, `Fatal Rate per 100k`, `Hull-Loss Rate per 100k`,
    `Fatalities per 100k`.
 5. **Line chart** "Trailing 5-year accident rate": X-axis `dim_year[year]`, Y-axis
    `Rolling 5-yr Rate`, Legend `dim_mission[mission_name]`. Years before 2012 are blank on
-   purpose (a window needs 4 surveyed years).
+   purpose (a window needs 4 surveyed years). One accent colour per chart: Personal in
+   blue `#257DE0`, every other mission in grey `#9AA5AD` (Format > Lines > Colors, per series).
 6. **Slicers**: `dim_mission[mission_name]` (style: Dropdown) and
    `dim_engine_type[engine_type_name]` (Tile).
 7. **Validation card**: a **Table** visual with `validation[year]`,
    `validation[ushst_accidents]`, `validation[our_accidents]`,
    `validation[accidents_gap_pct]`, `validation[ushst_accident_rate]`,
-   `validation[our_accident_rate]`. Title: *"Validation: our counts are within 2.4% of
+   `validation[our_accident_rate]`, `Validation Verdict`. Colour the verdict cell:
+   Format > Cell elements > Background color > fx > Format style **Field value** >
+   `Validation Verdict Colour` (the text stays, so it never relies on colour alone). Title: *"Validation: our counts are within 2.4% of
    USHST (2017-2018)"*. Tooltip text (Format > General > Title > subtitle or a small text
    box): "Rate gap in 2018 comes from hours: FAA survey 2.92M vs 3.34M implied by USHST
    (docs/validation.md)."
@@ -140,6 +176,11 @@ validation.
    (circle with a line). Repeat for the engine slicer. Do the same for the validation
    table. Click Edit interactions again to finish. Reason: the intervals belong to the
    full period and all engine types; a sliced bar with an unsliced interval would lie.
+9. **Limitations and sources** text box at the bottom, small grey text:
+   *"Limitations: flight hours are FAA survey estimates; accidents are not all incidents;
+   associations are not causes; U.S. results may not transfer to other countries; the
+   mission mapping is a documented judgement call (reference/mission_crosswalk.csv).
+   Data: NTSB aviation accident database; FAA General Aviation and Part 135 Activity Survey."*
 
 ## Page 2: "Frequency x Severity"
 
@@ -173,7 +214,8 @@ Goal: show that frequency and severity rank missions differently (Q2).
    `rate_card[data_flag]`. Rename the columns in the visual (double-click the field in the
    Columns well) to plain English, e.g. "Credibility benchmark (not used to price)".
    **Conditional formatting** on `data_flag`: Format > Cell elements > Background color >
-   Rules: if value contains "Thin" then light orange `#FCE4D6`.
+   fx > Format style **Field value** > `Data Flag Colour` (light orange = thin, light
+   green = adequate; the flag text stays next to the colour).
 
 ## Page 3: "Drill-down"
 
@@ -201,13 +243,21 @@ Goal: from mission to phase of flight to defining event, down to the NTSB text.
 7. Optional **tooltip check**: select NIGHT + IMC: Severity % should read 81.5% (27
    accidents).
 
-## Part 6. Save, export, screenshots
+## Part 6. Save, export, page images
 
-1. **File > Save as** `powerbi/heli_risk.pbix` (inside the repo).
+1. The project is saved as `powerbi/heli_risk.pbip` (text folders `heli_risk.Report/` and
+   `heli_risk.SemanticModel/`, which git can diff). Also **File > Save as**
+   `powerbi/heli_risk.pbix` for anyone who just wants to open one file.
 2. **File > Export > Export to PDF** > save as `powerbi/heli_risk.pdf`.
-3. Screenshots of each page (Windows key + Shift + S, then paste in Paint and save) into
-   `docs/img/`: `p5_pbi_overview.png`, `p5_pbi_freq_severity.png`, `p5_pbi_drilldown.png`.
-4. Commit them (GitHub Desktop), message: `feat: Power BI report (3 pages) and PDF`.
+3. Page images `docs/img/p5_pbi_overview.png`, `p5_pbi_freq_severity.png`,
+   `p5_pbi_drilldown.png` are rendered from the PDF (not screenshots), so they match it exactly.
+4. Every number on the PDF is checked against `docs/` before anything is committed.
+5. Commits are split by who did the work: generated report files, page images and scripts
+   carry the AI co-author trailer; your own commits do not. Push with GitHub Desktop.
+   The pre-commit hook blocks files over 2 MB: if the .pbix is larger, commit the .pbip
+   folders and the PDF and leave the .pbix out (the .pbip opens the same report).
+6. Do not publish to the Power BI service with a university account (the link dies when the
+   account does); the PDF and page images are the shareable copies.
 
 ## When the data change
 

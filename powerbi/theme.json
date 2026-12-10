@@ -109,6 +109,16 @@
             },
             "transparency": 0
           }
+        ],
+        "outspace": [
+          {
+            "color": {
+              "solid": {
+                "color": "#F7F7F7"
+              }
+            },
+            "transparency": 0
+          }
         ]
       }
     },
